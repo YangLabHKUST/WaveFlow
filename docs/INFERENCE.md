@@ -135,12 +135,20 @@ Node order matches `data/hindcast/hk_coordinates.npy` (Hong Kong) or
 python -m waveflow plot --run runs/global_20220924T00 --var hs
 ```
 
-Three panels — first member, ensemble mean, ensemble spread — drawn on the
-model mesh with cartopy coastlines (PlateCarree for Hong Kong, Robinson for the
-global mesh, where latitudes beyond ±87° are clipped). Four variables are
-supported: `hs` (turbo), `tp` (cividis), `dm` (twilight), `elev` (RdBu_r,
-symmetric about zero). The colour limits use the 99.5th percentile of the
-ensemble mean, so an individual outlier cannot flatten the map.
+Three panels — first member, ensemble mean, ensemble spread — with cartopy
+coastlines. Four variables are supported: `hs` (turbo), `tp` (cividis),
+`dm` (twilight), `elev` (RdBu_r, symmetric about zero).
+
+* **Hong Kong** (PlateCarree): the nodes are drawn as points, the map is
+  cropped to the mesh's exact bounding box.
+* **Global** (Robinson): the unstructured field is interpolated onto a 0.25°
+  grid for display (nearest node plus a masked Gaussian blur), so the map
+  reads as a continuous field; cells more than 0.9° from any node — land and
+  gaps — stay transparent.
+
+The colour limits use the 99.9th percentile of the ensemble mean with an
+overflow arrow (`extend`), so storm peaks stay distinguishable instead of
+flattening into one saturated colour.
 
 `sample --plot` calls the same code when sampling finishes; `--plot-var`
 selects the variable.

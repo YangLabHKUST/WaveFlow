@@ -120,22 +120,24 @@ member of an archived IFS ensemble. See `docs/INFERENCE.md` for the output
 layout, the forcing options, memory and timing.
 
 <p align="center">
-  <img src="docs/figures/sample/hk_20211013T00.webp" alt="10-member ensemble on the Hong Kong mesh" width="92%">
+  <img src="docs/figures/sample/hk/20211013T00.webp" alt="10-member ensemble on the Hong Kong mesh" width="92%">
 </p>
 
 **Hong Kong, 10 members** — `python -m waveflow sample --model hk --timestamps
 20211013T00 --members 10` (or `--plot` on the same command): one member, the
 ensemble mean and the ensemble spread of Hs on the 7,788-node Hong Kong mesh,
-written to `runs/hk_20211013T00/samples/` and drawn to
+cropped to the mesh's exact bounding box, written to
+`runs/hk_20211013T00/samples/` and drawn to
 `runs/hk_20211013T00/figures/hs_20211013T00.png`.
 
 <p align="center">
-  <img src="docs/figures/sample/global_20220924T00.webp" alt="10-member ensemble on the global mesh" width="92%">
+  <img src="docs/figures/sample/global/20220924T00.webp" alt="10-member ensemble on the global mesh" width="92%">
 </p>
 
 **Global, 10 members** — `python -m waveflow sample --model global --timestamps
-20220924T00 --members 10 --steps 50`: the same three panels on the 651,652-node
-global mesh (Robinson projection), one file per member and timestamp.
+20220924T00 --members 10 --steps 50`: the same three panels on the global mesh
+(Robinson projection), interpolated from the 651,652 nodes onto a 0.25° grid
+for display; one file per member and timestamp.
 
 ## Real-time forecast
 

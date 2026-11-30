@@ -64,6 +64,35 @@ def _coords(shape_nodes: int, repo: Path) -> tuple[np.ndarray, str]:
     return np.load(path), domain
 
 
+def _regrid_global(lon, lat, values, tree=None, res=0.25, max_dist=0.9,
+                   sigma=1.5):
+    """Unstructured global mesh -> regular 0.25 deg field, for display.
+
+    Nearest node + a NaN-aware Gaussian blur: the mesh spacing is ~0.06 deg
+    in the open ocean, so this is a display interpolation, not a model
+    regridding. Cells further than ``max_dist`` from any node (land, gaps)
+    are masked out, and the blur only takes contributions from valid cells.
+    """
+    from scipy.ndimage import gaussian_filter
+    from scipy.spatial import cKDTree
+
+    if tree is None:
+        tree = cKDTree(np.c_[lon, lat])
+    lon_g = np.arange(-180.0 + res / 2, 180.0, res)
+    lat_g = np.arange(-90.0 + res / 2, 90.0, res)
+    grid_lon, grid_lat = np.meshgrid(lon_g, lat_g)
+    dist, idx = tree.query(np.c_[grid_lon.ravel(), grid_lat.ravel()],
+                           workers=-1)
+    values = np.asarray(values, dtype=float)
+    filled = values[idx].reshape(grid_lon.shape)
+    ok = dist.reshape(grid_lon.shape) <= max_dist
+    wgt = ok.astype(float)
+    num = gaussian_filter(np.where(ok, filled, 0.0), sigma)
+    den = gaussian_filter(wgt, sigma)
+    out = np.where(den > 1e-3, num / np.maximum(den, 1e-9), np.nan)
+    return grid_lon, grid_lat, np.ma.masked_invalid(out)
+
+
 def _figure(timeseries: dict, var: str, coords: np.ndarray, domain: str,
             repo: Path, dpi: int) -> "object":
     import matplotlib
@@ -102,8 +131,10 @@ def _figure(timeseries: dict, var: str, coords: np.ndarray, domain: str,
         figsize = (15.0, 4.4)
         size = 0.8
         land = True
-        keep = np.abs(lat) < 87.0          # Robinson clips the poles
-        lon, lat = lon[keep], lat[keep]
+        keep = None                        # the regrid handles every node
+        from scipy.spatial import cKDTree
+
+        tree = cKDTree(np.c_[lon, lat])
     else:
         proj = ccrs.PlateCarree()
         figsize = (12.0, 4.6)
@@ -123,17 +154,27 @@ def _figure(timeseries: dict, var: str, coords: np.ndarray, domain: str,
     for ax, (values, title, cmap_i, lo, hi) in zip(axes, panels):
         ax.set_global() if domain == "global" else None
         ax.coastlines(resolution="110m" if domain == "global" else "10m",
-                      linewidth=0.4, color="0.35")
+                      linewidth=0.4, color="0.35", zorder=4)
         if land:
-            ax.add_feature(cfeature.LAND, facecolor="0.92", zorder=0)
-        m = ax.scatter(lon, lat, c=values, s=size, cmap=cmap_i,
-                       vmin=lo, vmax=hi, transform=ccrs.PlateCarree(),
-                       linewidths=0, rasterized=True,
-                       edgecolors="none")
-        if domain != "global":
-            pad = 0.25
-            ax.set_extent([lon.min() - pad, lon.max() + pad,
-                           lat.min() - pad, lat.max() + pad],
+            # the interpolated field is drawn above the ocean mask, so land
+            # has to sit on top of it to keep the coastline crisp
+            ax.add_feature(cfeature.LAND, facecolor="0.92",
+                           zorder=3 if domain == "global" else 0)
+        if domain == "global":
+            _, _, grid_val = _regrid_global(lon, lat, values, tree=tree)
+            cmap_g = plt.get_cmap(cmap_i).copy()
+            cmap_g.set_bad(alpha=0.0)
+            m = ax.imshow(grid_val, extent=[-180, 180, -90, 90],
+                          origin="lower", transform=ccrs.PlateCarree(),
+                          cmap=cmap_g, vmin=lo, vmax=hi,
+                          interpolation="bilinear", rasterized=True, zorder=2)
+        else:
+            m = ax.scatter(lon, lat, c=values, s=size, cmap=cmap_i,
+                           vmin=lo, vmax=hi, transform=ccrs.PlateCarree(),
+                           linewidths=0, rasterized=True,
+                           edgecolors="none")
+            # exactly the mesh bounding box, no padding
+            ax.set_extent([lon.min(), lon.max(), lat.min(), lat.max()],
                           crs=ccrs.PlateCarree())
         ax.set_title(f"{title}", fontsize=10)
         cbar = fig.colorbar(m, ax=ax, orientation="horizontal",
