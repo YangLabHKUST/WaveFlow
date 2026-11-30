@@ -16,8 +16,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import bootstrap  # noqa: E402
+from . import bootstrap
 
 REPO = bootstrap.REPO
 ARCHIVE_DIR = REPO / "downloads"

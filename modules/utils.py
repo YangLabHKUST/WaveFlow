@@ -188,8 +188,8 @@ def generate_hourly_timestamps(start_time, end_time):
     return hourly_timestamps
 
 
-def visualize_wave_tensor(tensor_data, save_path, variable='hs', region=None, 
-                          coord_file='./data/hindcast/hk_coordinates.npy'):
+def visualize_wave_tensor(tensor_data, save_path, variable='hs', region=None,
+                          coord_file=None):
     """
     Debug utility function to visualize wave data tensor.
     
@@ -200,7 +200,8 @@ def visualize_wave_tensor(tensor_data, save_path, variable='hs', region=None,
         variable (str): Variable name, default is 'hs'. Options: 'hs', 'tp', 'dm', 'elev'
         region (tuple, optional): Map extent [min_lon, max_lon, min_lat, max_lat].
                                  Defaults to HK_REGION if not specified
-        coord_file (str): Path to coordinate file, default is './data/hindcast/hk_coordinates.npy'
+        coord_file (str, optional): coordinate file; defaults to
+            ``data/hindcast/hk_coordinates.npy`` in this repository
     
     Returns:
         matplotlib.figure.Figure: Generated figure object
@@ -227,7 +228,11 @@ def visualize_wave_tensor(tensor_data, save_path, variable='hs', region=None,
     if data_np.ndim != 1:
         raise ValueError(f"Expected 1D tensor with shape [num_nodes], got shape {data_np.shape}")
     
-    # Load coordinate data
+    # Load coordinate data (default: the mesh shipped with the repository)
+    if coord_file is None:
+        coord_file = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            'data', 'hindcast', 'hk_coordinates.npy')
     if not os.path.exists(coord_file):
         raise FileNotFoundError(f"Coordinate file not found: {coord_file}")
     

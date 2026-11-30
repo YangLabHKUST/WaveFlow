@@ -100,8 +100,12 @@ python -m waveflow setup --weights     # 183.1 MB + 3,883.3 MB + assets
 
 `setup` downloads from Hugging Face, verifies the SHA256 checksums listed in
 `waveflow/downloads.yaml`, and extracts the mesh assets (coordinates, patch
-clusters, normalization statistics, ocean boundary) into `data/`. `pip` users
-can install from `requirements-pip.txt` instead.
+clusters, normalization statistics, ocean boundary) into `data/`.
+
+`pip` users can install from `requirements-pip.txt` instead: the PyTorch CUDA
+index is declared inside the file, and `eccodes` (only needed by
+`waveflow forecast`) requires the system library first —
+`conda install -c conda-forge eccodes` or `apt-get install libeccodes-dev`.
 
 ## Sample
 
@@ -186,7 +190,7 @@ Crest freeboards come from the LandsD DTM/SpotHeight survey, the toe depth from
 the hindcast, and the tide enters through the model water level. The command
 writes `overtopping_index.csv` (per-segment index, median and p90 discharge),
 the full arrays as `npz`, and a Fig. 6b-style hazard map; see
-[`docs/OVERTAPPING.md`](docs/OVERTAPPING.md) for the formulae, the data
+[`docs/OVERTOPPING.md`](docs/OVERTOPPING.md) for the formulae, the data
 provenance and the limitations.
 
 <p align="center">
@@ -208,7 +212,7 @@ Earth is the fallback if the asset is absent.
 | File | Content |
 |---|---|
 | [`docs/INFERENCE.md`](docs/INFERENCE.md) | sample/forecast flags, forcing, output format, plots |
-| [`docs/OVERTAPPING.md`](docs/OVERTAPPING.md) | Hong Kong overtopping index: EurOtop formulae, assets, outputs, limitations |
+| [`docs/OVERTOPPING.md`](docs/OVERTOPPING.md) | Hong Kong overtopping index: EurOtop formulae, assets, outputs, limitations |
 | [`docs/DATA.md`](docs/DATA.md) | what `assets.tar.gz` contains, forcing sources, normalization statistics |
 | [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md) | data attribution |
 
@@ -220,5 +224,5 @@ latest version.
 
 ---
 
-<sub>Code: MIT · Weights and derived assets: CC BY 4.0 · Built with
+<sub>Code: [MIT](LICENSE) · Weights and derived assets: [CC BY 4.0](LICENSE-WEIGHTS.md) · Built with
 [PyTorch](https://pytorch.org) and [cartopy](https://scitools.org.uk/cartopy).</sub>

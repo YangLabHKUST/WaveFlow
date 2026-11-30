@@ -3,7 +3,6 @@ import os
 import torch
 torch.multiprocessing.set_sharing_strategy('file_system')
 from torch.utils.data import DataLoader
-from torch.utils.tensorboard import SummaryWriter
 import torch.distributed as dist
 from torch.nn.parallel import DistributedDataParallel as DDP
 from torch.utils.data.distributed import DistributedSampler
@@ -179,8 +178,12 @@ class TrainerEnvMixin:
                 self.logger.info(f"  Global batch size: {lr_info['global_batch_size']}")
                 self.logger.info(f"  Effective learning rate: {lr_info['effective_learning_rate']}")
         
-        # Initialize TensorBoard writer only in training mode
+        # Initialize TensorBoard writer only in training mode. The import is
+        # local on purpose: sampling must run in an environment without
+        # ``tensorboard`` installed (it is not needed for inference).
         if self.mode == 'train':
+            from torch.utils.tensorboard import SummaryWriter
+
             self.tb_writer = SummaryWriter(log_dir=self.work_dir)
         else:
             self.tb_writer = None

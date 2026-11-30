@@ -29,6 +29,7 @@ time or used only to derive the bundled tables.
 * **WeatherBench2** — Rasp et al. (2024), CC BY 4.0.
 * **Cartopy features** — Natural Earth and GSHHS, public domain.
 
-## Weights
+## Licences
 
-Released weights and derived assets: CC BY 4.0. Code: MIT.
+Code: MIT ([`LICENSE`](../LICENSE)). Weights, mesh assets and the derived
+tables: CC BY 4.0 ([`LICENSE-WEIGHTS.md`](../LICENSE-WEIGHTS.md)).

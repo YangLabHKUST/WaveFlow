@@ -27,8 +27,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import bootstrap  # noqa: E402
+from . import bootstrap
 
 REPO = bootstrap.REPO
 HERE = Path(__file__).resolve().parent
@@ -95,7 +94,7 @@ def make_stubs(model: str, timestamps, out_dir: Path, dry_run: bool) -> None:
 
 def ensure_era5(spec: dict, timestamps, era5_dir: Path | None, dry_run: bool):
     """Return the ``data.era5_dir`` override value, fetching from WB2 if needed."""
-    from wb2_era5 import default_out_dir, ensure_wb2_era5
+    from .wb2_era5 import default_out_dir, ensure_wb2_era5
 
     if era5_dir is None:
         era5_dir = default_out_dir(spec["era5_region"])
@@ -107,7 +106,7 @@ def ensure_era5(spec: dict, timestamps, era5_dir: Path | None, dry_run: bool):
 
 def ensure_ens(valid: str, leads, members: int, frames: int, tree: str,
                dry_run: bool) -> Path:
-    from wb2_ens import GLOBAL_ROOT, HK_ROOT, ensure_wb2_ens
+    from .wb2_ens import GLOBAL_ROOT, HK_ROOT, ensure_wb2_ens
 
     root = HK_ROOT if tree == "hk" else GLOBAL_ROOT
     for lead in leads:
@@ -121,7 +120,7 @@ def ensure_ens(valid: str, leads, members: int, frames: int, tree: str,
 # commands
 # ---------------------------------------------------------------------------
 def cmd_setup(args) -> int:
-    import download
+    from . import download
 
     bootstrap.ensure_dirs()
     dl = bootstrap.load_downloads()

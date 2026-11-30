@@ -29,13 +29,16 @@ def main():
     args.mode = "sample"          # shared code path with the training entry point
 
     setup_ddp()
-    config = load_config(args.config)
-    if args.override:
-        config = apply_overrides(config, args.override)
+    try:
+        config = load_config(args.config)
+        if args.override:
+            config = apply_overrides(config, args.override)
 
-    validate_checkpoint_for_sample_mode(args, config)
-    TrainerSampler(args.config, mode="sample", config=config).sample()
-    cleanup_ddp()
+        validate_checkpoint_for_sample_mode(args, config)
+        TrainerSampler(args.config, mode="sample", config=config).sample()
+    finally:
+        # never leave the process group alive when sampling fails mid-way
+        cleanup_ddp()
 
 
 if __name__ == "__main__":

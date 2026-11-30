@@ -1,7 +1,7 @@
 # WaveFlow v1.0.1 release config (hk).
 # Exact architecture/training recipe of the released checkpoint;
-# checkpoint path, data root and sampling targets are supplied by
-# reproduce.py infer via -o overrides. EMA weights are baked in.
+# checkpoint path, data root and sampling targets are supplied by the
+# waveflow CLI (or main.py -o overrides). EMA weights are baked in.
 training:
   epochs: 50
   scheduler_epochs: 50

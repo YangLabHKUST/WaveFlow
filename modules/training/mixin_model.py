@@ -5,7 +5,6 @@ import torch
 from modules import accel
 torch.multiprocessing.set_sharing_strategy('file_system')
 from torch.utils.data import DataLoader
-from torch.utils.tensorboard import SummaryWriter
 import torch.distributed as dist
 from torch.nn.parallel import DistributedDataParallel as DDP
 from torch.utils.data.distributed import DistributedSampler

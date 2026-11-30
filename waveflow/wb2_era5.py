@@ -19,8 +19,8 @@ needs a proxy to reach Google Cloud Storage.
 
 CLI (optional prefetch, before running any inference)::
 
-    python reproduce/wb2_era5.py --region hk --times 20211013T00 --frames 8
-    python reproduce/wb2_era5.py --region global --start 2022-09-25T12 \
+    python -m waveflow.wb2_era5 --region hk --times 20211013T00 --frames 8
+    python -m waveflow.wb2_era5 --region global --start 2022-09-25T12 \
         --end 2022-09-28T12
 """
 from __future__ import annotations

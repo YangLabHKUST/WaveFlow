@@ -1,8 +1,12 @@
 # Curated pip requirements (CUDA 12.8 torch build).
 # Prefer `conda env create -f environment.yml`; use this file only if you
-# cannot use conda. Install with:
-#   pip install -r requirements-pip.txt \
-#     --extra-index-url https://download.pytorch.org/whl/cu128
+# cannot use conda:
+#   pip install -r requirements-pip.txt
+# The PyTorch CUDA wheels live on their own index, declared below.
+# `eccodes` needs the system library first (there is no manylinux wheel):
+#   conda install -c conda-forge eccodes    # or: apt-get install libeccodes-dev
+--extra-index-url https://download.pytorch.org/whl/cu128
+
 numpy==2.4.0
 scipy==1.17.0
 pandas==2.3.3
@@ -26,6 +30,7 @@ fonttools==4.61.1
 zarr==3.1.5
 gcsfs==2026.1.0
 h5netcdf==1.8.0
-eccodes==2.50.0      # GRIB decoding for `waveflow forecast`
+eccodes==2.50.0      # GRIB decoding for `waveflow forecast`; needs libeccodes
 torch==2.9.1+cu128
 torchvision==0.24.1+cu128
+tensorboard==2.20.0   # training only

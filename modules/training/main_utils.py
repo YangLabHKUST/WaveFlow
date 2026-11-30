@@ -3,7 +3,6 @@ import os
 import torch
 torch.multiprocessing.set_sharing_strategy('file_system')
 from torch.utils.data import DataLoader
-from torch.utils.tensorboard import SummaryWriter
 import torch.distributed as dist
 from torch.nn.parallel import DistributedDataParallel as DDP
 from torch.utils.data.distributed import DistributedSampler
@@ -61,8 +60,9 @@ def setup_ddp():
     dist.init_process_group(backend=accel.backend(), timeout=timedelta(hours=3))
 
 def cleanup_ddp():
-    """Destroys the process group."""
-    dist.destroy_process_group()
+    """Destroys the process group (no-op when none was created)."""
+    if dist.is_available() and dist.is_initialized():
+        dist.destroy_process_group()
 
 def validate_checkpoint_for_sample_mode(args, config):
     """

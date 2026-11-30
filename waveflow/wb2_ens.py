@@ -29,7 +29,7 @@ plan with ``--dry-run`` before downloading.
 
 CLI
 ---
-    python reproduce/wb2_ens.py --valid 20211013T00 --leads 12,24,48,72 \
+    python -m waveflow.wb2_ens --valid 20211013T00 --leads 12,24,48,72 \
         --frames 8 --members 10 --dry-run
 """
 from __future__ import annotations
@@ -43,10 +43,13 @@ from pathlib import Path
 import numpy as np
 import xarray as xr
 
-_HERE = Path(__file__).resolve().parent
-if str(_HERE) not in sys.path:
-    sys.path.insert(0, str(_HERE))
-from wb2_era5 import check_wb2_client, open_wb2  # noqa: E402
+try:                        # imported as part of the package
+    from .wb2_era5 import check_wb2_client, open_wb2
+except ImportError:          # run as a standalone script
+    _HERE = Path(__file__).resolve().parent
+    if str(_HERE) not in sys.path:
+        sys.path.insert(0, str(_HERE))
+    from wb2_era5 import check_wb2_client, open_wb2  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
 WB2_ENS_URL = "gs://weatherbench2/datasets/ifs_ens/2018-2022-1440x721.zarr"

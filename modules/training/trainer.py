@@ -3,7 +3,6 @@ import os
 import torch
 torch.multiprocessing.set_sharing_strategy('file_system')
 from torch.utils.data import DataLoader
-from torch.utils.tensorboard import SummaryWriter
 import torch.distributed as dist
 from torch.nn.parallel import DistributedDataParallel as DDP
 from torch.utils.data.distributed import DistributedSampler
@@ -54,12 +53,12 @@ from modules.training.main_utils import set_seed
 
 class TrainerSampler(TrainerConfigMixin, TrainerEnvMixin, TrainerSavingMixin,
                  TrainerSamplingMixin, TrainerModelMixin):
-    def __init__(self, config_path='./configs/configs.yaml', mode='train', config=None):
+    def __init__(self, config_path='configs/release/hk_4var.yaml', mode='train', config=None):
         """
         Initializes the trainer with GraphTransformer model, flow diffusion framework, and optimizer.
         
         Args:
-            config_path: Path to the configuration file (default: './configs/configs.yaml')
+            config_path: Path to the configuration file (default: the HK release config)
             mode: Operating mode, either 'train' or 'sample' (default: 'train')
             config: Optional pre-loaded config dict (overrides config_path if provided)
         """

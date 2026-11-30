@@ -30,7 +30,7 @@ checkpoints:
 | `waveflow/data/hk_coordinates.npy` | Hong Kong mesh coordinates |
 
 Licences are in [`THIRD_PARTY.md`](THIRD_PARTY.md), the method in
-[`OVERTAPPING.md`](OVERTAPPING.md).
+[`OVERTOPPING.md`](OVERTOPPING.md).
 
 ## Forcing (public)
 

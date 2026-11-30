@@ -1,14 +1,25 @@
-# Downloaded / generated data
-weights/
-runs/
-.deps/
-downloads/
-reproduced/
-output/
-data/
-# ... but the small HK overtopping tables ship inside the package
-!waveflow/data/
-!waveflow/data/**
+# Downloaded / generated data (repository root only)
+/data/
+/weights/
+/runs/
+/.deps/
+/downloads/
+/reproduced/
+/output/
+# waveflow/data/ ships with the package and stays tracked
+
+# Build and tooling caches
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.vscode/
+.idea/
+
+# Large model / data files
+*.pt
+*.nc
+*.grib*
 
 # Python
 __pycache__/
