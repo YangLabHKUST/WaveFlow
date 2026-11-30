@@ -1,44 +1,90 @@
-# WaveFlow
+<div align="center">
+
+# 🌊 WaveFlow
 
 **Probabilistic ocean-wave and water-level prediction on unstructured meshes**
 
-WaveFlow is a conditional flow-matching model for ensemble prediction of
-significant wave height, peak period, mean direction and water level on
-unstructured coastal and global meshes. It conditions on atmospheric fields —
-ERA5 reanalysis, or an IFS ensemble when a forecast is being emulated.
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24106732-blue)](https://zenodo.org/records/24591387)
+[![Weights](https://img.shields.io/badge/weights-Hugging%20Face-ffd21e)](https://huggingface.co/tikitaka0345/WaveFlow)
+![Code licence](https://img.shields.io/badge/code%20licence-MIT-3da639)
+![Weights licence](https://img.shields.io/badge/weights%20licence-CC%20BY%204.0-lightgrey)
+![Python](https://img.shields.io/badge/python-3.13-3776ab)
+![PyTorch](https://img.shields.io/badge/pytorch-2.9.1-ee4c2c)
 
-This repository contains the **two released checkpoints and the code needed to
-sample from them**.
+</div>
 
-- **Paper**: WaveFlow enables high-resolution prediction of ocean waves and water levels for coastal hazard warning
-- **Weights** (CC BY 4.0): [10.5281/zenodo.24106732](https://zenodo.org/records/24591387) · [Hugging Face](https://huggingface.co/tikitaka0345/WaveFlow)
-- **Code**: [https://github.com/YangLabHKUST/WaveFlow](https://github.com/YangLabHKUST/WaveFlow) · **Licence**: MIT (code), CC BY 4.0 (weights/data)
+WaveFlow is a conditional flow-matching model that predicts ensembles of
+significant wave height, peak period, mean direction and water level directly
+on unstructured coastal and global meshes. It conditions on atmospheric fields —
+ERA5 reanalysis for hindcasts, or an IFS ensemble when a forecast is being
+emulated — and generates calibrated ensembles at every mesh node.
 
-![Figure 1](docs/figures/figure1.webp)
+This repository ships **two trained checkpoints and the code needed to sample
+from them**: a small `waveflow` CLI, the sampling model, and the exact release
+configs.
 
-**Figure 1 | WaveFlow generates wave and water-level ensembles directly on
+> **Paper** · WaveFlow enables high-resolution prediction of ocean waves and water levels for coastal hazard warning
+
+**Contents:** [Quick start](#quick-start) · [Models](#released-models) ·
+[Install](#install) · [Sample](#sample) ·
+[Real-time forecast](#real-time-forecast) · [Plot](#plot) ·
+[Documentation](#documentation) · [Citing](#citing)
+
+<p align="center">
+  <img src="docs/figures/figure1.webp" alt="WaveFlow overview: atmospheric forcing, conditional flow matching and the patch-token architecture" width="92%">
+</p>
+
+<sub>**Figure 1 | WaveFlow generates wave and water-level ensembles directly on
 unstructured meshes.** **a**, Inputs and outputs: global 10 m winds and mean
 sea-level pressure condition Hs, period, mean direction and water level on two
 independent unstructured meshes, a global one and a higher-resolution Hong Kong
 one. **b**, Ensemble generation by conditional flow matching: each member is
 integrated from independent Gaussian noise along the linear path
 `x_t = (1-t) x_0 + t x_1` to a sample of `Pr(wave | atmosphere)`. **c**, The
-network architecture: mesh nodes are clustered into patches and embedded as
-wave tokens, so attention costs `O(P^2) + O(N)` instead of `O(N^2)`;
-atmospheric tokens enter the regional model by cross-attention and the global
-model by pre-interpolation and concatenation.
+network architecture: mesh nodes are clustered into patches and embedded as wave
+tokens, so attention costs `O(P^2) + O(N)` instead of `O(N^2)`; atmospheric
+tokens enter the regional model by cross-attention and the global model by
+pre-interpolation and concatenation.</sub>
+
+## Quick start
+
+```bash
+git clone https://github.com/YangLabHKUST/WaveFlow.git && cd WaveFlow
+conda env create -f environment.yml && conda activate waveflow
+
+python -m waveflow setup --weights      # 4.1 GB, SHA256 verified
+python -m waveflow env                  # packages, CUDA, local weights
+
+# 10 members on the Hong Kong mesh, ERA5 forcing from WeatherBench2
+python -m waveflow sample --model hk --timestamps 20211013T00 --members 10
+```
+
+Each member lands in `<out>/samples/sample_<timestamp>_ens<NNN>.npz` with the
+array under `sample`, shape `(n_nodes, 4)`, columns `hs, tp, dm, elev` in
+physical units.
 
 ## Released models
 
-| Checkpoint | Domain | Variables | Nodes | Params | Epoch |
-|---|---|---|---|---|---|
-| `waveflow-hk-4var-ep50.pt` | Hong Kong waters | Hs, Tp, Dm, water level | 7,788 | 45.69 M | 50 |
-| `waveflow-global-4var-ep200.pt` | global ocean | Hs, Tp, Dm, water level | 651,652 | 966.04 M | 200 |
+| Checkpoint | Domain | Variables | Nodes | Params | Epoch | Config |
+|---|---|---|---|---|---|---|
+| `waveflow-hk-4var-ep50.pt` | Hong Kong waters | Hs, Tp, Dm, water level | 7,788 | 45.69 M | 50 | `configs/release/hk_4var.yaml` |
+| `waveflow-global-4var-ep200.pt` | global ocean | Hs, Tp, Dm, water level | 651,652 | 966.04 M | 200 | `configs/release/global_4var.yaml` |
 
-All checkpoints are EMA-only: the EMA weights are baked into
-`model_state_dict` and the non-EMA buffers are preserved. Load them with
-`training.use_ema=false` and `sampling.use_ema_for_sampling=false` (the
-`waveflow` CLI does this already).
+| File | Size | SHA256 |
+|---|---|---|
+| `waveflow-hk-4var-ep50.pt` | 183.1 MB | `63bd1a4041b777016c9878bf51e2e4fa8c7ba553fa6adeb8375e12077d393239` |
+| `waveflow-global-4var-ep200.pt` | 3,883.3 MB | `cbcf0858743b5774102711f505dc4bd6e5a879fc3e098ec8247dc0bb23234b5a` |
+
+All checkpoints are EMA-only: the EMA weights are baked into `model_state_dict`
+and the non-EMA buffers are preserved. Load them with `training.use_ema=false`
+and `sampling.use_ema_for_sampling=false` — the `waveflow` CLI does this for
+you. The state dict also carries the mesh buffers (`patch_centroids`,
+`local_coords_template`, `mask_template`, `cluster_labels`), so a checkpoint is
+self-describing once `setup` has restored `data/`.
+
+Sampling needs no optimizer state: the Hong Kong model peaks at ≈ 6 GB, the
+global model at ≈ 11 GB with `batch_size=2`. The ≈ 80 GB figure sometimes
+quoted for the global mesh is the training budget.
 
 ## Install
 
@@ -51,7 +97,8 @@ python -m waveflow setup --weights     # 183.1 MB + 3,883.3 MB + assets
 
 `setup` downloads from Hugging Face, verifies the SHA256 checksums listed in
 `waveflow/downloads.yaml`, and extracts the mesh assets (coordinates, patch
-clusters, normalization statistics, ocean boundary) into `data/`.
+clusters, normalization statistics, ocean boundary) into `data/`. `pip` users
+can install from `requirements-pip.txt` instead.
 
 ## Sample
 
@@ -63,20 +110,11 @@ python -m waveflow sample --model hk --timestamps 20211013T00 --members 10
 python -m waveflow sample --model global --timestamps 20220924T00 --members 10 --steps 50
 ```
 
-Each member is written to `<out>/samples/sample_<timestamp>_ens<NNN>.npz`:
-
-```python
-import numpy as np
-d = np.load("runs/hk_20211013T00/samples/sample_20211013T00_ens000.npz")
-d["sample"]        # (n_nodes, 4) float32, columns hs, tp, dm, elev (physical units)
-d["timestamp"]     # "20211013T00"
-d["ensemble_index"]  # 0
-```
-
 The atmospheric forcing comes from WeatherBench2 on demand (public, anonymous
 access); `--era5-dir` points the loader at your own NetCDF frames instead.
-See `docs/INFERENCE.md` for the ensemble-of-forcing mode (`--ens-members`), the
-output layout, memory and timing.
+`--ens-members` emulates a forecast by forcing each member with a different
+member of an archived IFS ensemble. See `docs/INFERENCE.md` for the output
+layout, the forcing options, memory and timing.
 
 ## Real-time forecast
 
@@ -90,13 +128,13 @@ The forcing comes from the **IFS ensemble forecast on ECMWF open data**
 (stream `enfo`, 0.25°, four cycles a day, steps 0–144 h every 3 h), not from
 reanalysis: this is the operational mode. The command picks the newest
 published cycle, fetches the three surface fields for the requested members,
-averages them, and runs the Hong Kong checkpoint at every lead. Each lead
-writes `<out>/lead_<L>h/samples/*.npz`.
+averages them, and runs the checkpoint at every lead. Each lead writes
+`<out>/lead_<L>h/samples/*.npz`.
 
 GRIB decoding needs `eccodes` (`conda install -c conda-forge eccodes`, or
 `pip install --target .deps eccodes`); everything else is already in
-`environment.yml`. See `docs/INFERENCE.md` for cycle timing, the frame layout and
-the lead-time semantics.
+`environment.yml`. See `docs/INFERENCE.md` for cycle timing, the frame layout
+and the lead-time semantics.
 
 ## Plot
 
@@ -110,33 +148,21 @@ Each figure shows one member, the ensemble mean and the ensemble spread on the
 model mesh, with Natural Earth coastlines; `--var` picks `hs`, `tp`, `dm` or
 `elev`. Figures land in `<run>/figures/`.
 
-## Checkpoints
-
-| Name | Model | Params | Size | Epoch | Config |
-|---|---|---|---|---|---|
-| `waveflow-hk-4var-ep50.pt` | Hong Kong, four variables | 45.69 M | 183.1 MB | 50 | `configs/release/hk_4var.yaml` |
-| `waveflow-global-4var-ep200.pt` | global mesh, four variables | 966.04 M | 3,883.3 MB | 200 | `configs/release/global_4var.yaml` |
-
-Each file is a PyTorch checkpoint with `model_state_dict` (the EMA weights,
-ready to sample), `epoch`, and the run `config`. The state dict also carries
-the mesh buffers (`patch_centroids`, `local_coords_template`, `mask_template`,
-`cluster_labels`), so a checkpoint is self-describing once `setup` has restored
-`data/`.
-
-Sampling needs no optimizer state: the Hong Kong model peaks at ≈ 6 GB, the
-global model at ≈ 11 GB with `batch_size=2`. The ≈ 80 GB figure sometimes
-quoted for the global mesh is the training budget.
-
 ## Documentation
 
-- `docs/INFERENCE.md` — sampling options, forcing, output format, real-time
-  forecast cycles and leads
-- `docs/DATA.md` — what `assets.tar.gz` contains, forcing sources,
-  normalization statistics
-- `docs/THIRD_PARTY.md` — data attribution
+| File | Content |
+|---|---|
+| [`docs/INFERENCE.md`](docs/INFERENCE.md) | sampling options, forcing, output format, forecast cycles and leads |
+| [`docs/DATA.md`](docs/DATA.md) | what `assets.tar.gz` contains, forcing sources, normalization statistics |
+| [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md) | data attribution |
 
 ## Citing
 
-See `CITATION.cff`. The weights carry their own DOI
+See [`CITATION.cff`](CITATION.cff). The weights carry their own DOI
 ([10.5281/zenodo.24106732](https://zenodo.org/records/24591387)); the concept DOI always resolves to the
 latest version.
+
+---
+
+<sub>Code: MIT · Weights and derived assets: CC BY 4.0 · Built with
+[PyTorch](https://pytorch.org) and [cartopy](https://scitools.org.uk/cartopy).</sub>
