@@ -34,7 +34,7 @@ configs.
   <img src="docs/figures/figure1.webp" alt="WaveFlow overview: atmospheric forcing, conditional flow matching and the patch-token architecture" width="92%">
 </p>
 
-<sub>**Figure 1 | WaveFlow generates wave and water-level ensembles directly on
+**Figure 1 | WaveFlow generates wave and water-level ensembles directly on
 unstructured meshes.** **a**, Inputs and outputs: global 10 m winds and mean
 sea-level pressure condition Hs, period, mean direction and water level on two
 independent unstructured meshes, a global one and a higher-resolution Hong Kong
@@ -44,7 +44,7 @@ integrated from independent Gaussian noise along the linear path
 network architecture: mesh nodes are clustered into patches and embedded as wave
 tokens, so attention costs `O(P^2) + O(N)` instead of `O(N^2)`; atmospheric
 tokens enter the regional model by cross-attention and the global model by
-pre-interpolation and concatenation.</sub>
+pre-interpolation and concatenation.
 
 ## Quick start
 
@@ -140,9 +140,9 @@ and the lead-time semantics.
   <img src="docs/figures/example_forecast.webp" alt="Example: 24 h global forecast" width="92%">
 </p>
 
-<sub>**Example output** — `python -m waveflow forecast --model global --leads 24
+**Example output** — `python -m waveflow forecast --model global --leads 24
 --members 2 --plot` on the 2026-11-27 18Z cycle (valid 2026-11-28 18Z): one
-member, the ensemble mean and the ensemble spread of Hs on the global mesh.</sub>
+member, the ensemble mean and the ensemble spread of Hs on the global mesh.
 
 ## Plot
 
