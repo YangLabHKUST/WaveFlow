@@ -119,6 +119,24 @@ access); `--era5-dir` points the loader at your own NetCDF frames instead.
 member of an archived IFS ensemble. See `docs/INFERENCE.md` for the output
 layout, the forcing options, memory and timing.
 
+<p align="center">
+  <img src="docs/figures/sample_hk.webp" alt="10-member ensemble on the Hong Kong mesh" width="92%">
+</p>
+
+**Hong Kong, 10 members** — `python -m waveflow sample --model hk --timestamps
+20211013T00 --members 10` (or `--plot` on the same command): one member, the
+ensemble mean and the ensemble spread of Hs on the 7,788-node Hong Kong mesh,
+written to `runs/hk_20211013T00/samples/` and drawn to
+`runs/hk_20211013T00/figures/hs_20211013T00.png`.
+
+<p align="center">
+  <img src="docs/figures/sample_global.webp" alt="10-member ensemble on the global mesh" width="92%">
+</p>
+
+**Global, 10 members** — `python -m waveflow sample --model global --timestamps
+20220924T00 --members 10 --steps 50`: the same three panels on the 651,652-node
+global mesh (Robinson projection), one file per member and timestamp.
+
 ## Real-time forecast
 
 ```bash
@@ -138,14 +156,6 @@ GRIB decoding needs `eccodes` (`conda install -c conda-forge eccodes`, or
 `pip install --target .deps eccodes`); everything else is already in
 `environment.yml`. See `docs/INFERENCE.md` for cycle timing, the frame layout
 and the lead-time semantics.
-
-<p align="center">
-  <img src="docs/figures/example_forecast.webp" alt="Example: 24 h global forecast" width="92%">
-</p>
-
-**Example output** — `python -m waveflow forecast --model global --leads 24
---members 2 --plot` on the 2026-11-27 18Z cycle (valid 2026-11-28 18Z): one
-member, the ensemble mean and the ensemble spread of Hs on the global mesh.
 
 ## Plot
 
