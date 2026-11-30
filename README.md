@@ -178,7 +178,7 @@ the full arrays as `npz`, and a Fig. 6b-style hazard map; see
 provenance and the limitations.
 
 <p align="center">
-  <img src="docs/figures/figure6b_overtopping.webp" alt="Fig. 6b reproduction: Hong Kong overtopping hazard map for Typhoon Ragasa" width="92%">
+  <img src="docs/figures/figure6b_overtopping_ragasa.webp" alt="Fig. 6b reproduction: Hong Kong overtopping hazard map for Typhoon Ragasa" width="92%">
 </p>
 
 **Reproduction of the manuscript's Fig. 6b** — `python -m waveflow overtopping
