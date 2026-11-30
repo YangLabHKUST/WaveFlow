@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this code or weights, please cite the paper and the Zenodo record below."
-title: "WaveFlow v2.0.0"
-version: "2.0.0"
+title: "WaveFlow v2.1.0"
+version: "2.1.0"
 date-released: "2026-11-30"
 license: "MIT"
 repository-code: "https://github.com/YangLabHKUST/WaveFlow"

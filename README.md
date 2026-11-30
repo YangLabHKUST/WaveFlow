@@ -21,13 +21,16 @@ emulated — and generates calibrated ensembles at every mesh node.
 
 This repository ships **two trained checkpoints and the code needed to sample
 from them**: a small `waveflow` CLI, the sampling model, and the exact release
-configs.
+configs. It also ships the Hong Kong coastline product and the EurOtop mapping
+that turn an ensemble into a **coastal overtopping index** (Fig. 6b of the
+paper), runnable without a GPU from the released case product.
 
 > **Paper** · WaveFlow enables high-resolution prediction of ocean waves and water levels for coastal hazard warning
 
 **Contents:** [Quick start](#quick-start) · [Models](#released-models) ·
 [Install](#install) · [Sample](#sample) ·
 [Real-time forecast](#real-time-forecast) · [Plot](#plot) ·
+[Overtopping](#overtopping-hong-kong-coast) ·
 [Documentation](#documentation) · [Citing](#citing)
 
 <p align="center">
@@ -156,11 +159,42 @@ Each figure shows one member, the ensemble mean and the ensemble spread on the
 model mesh, with Natural Earth coastlines; `--var` picks `hs`, `tp`, `dm` or
 `elev`. Figures land in `<run>/figures/`.
 
+## Overtopping (Hong Kong coast)
+
+```bash
+python -m waveflow overtopping --demo --plot          # paper's Fig. 6b, no GPU
+python -m waveflow overtopping --run runs/hk_20250924T03 --plot
+```
+
+`overtopping` maps an ensemble of Hs, Tp, Dm and water level onto the 7,239
+Hong Kong coastline segments and returns the **overtopping index**
+`P(q > 1 L/s/m)` for the 1,215 engineered defences (663 vertical seawalls, 552
+sloping revetments), with `q` from the EurOtop (2018) mean-discharge formulae.
+Crest freeboards come from the LandsD DTM/SpotHeight survey, the toe depth from
+the hindcast, and the tide enters through the model water level. The command
+writes `overtopping_index.csv` (per-segment index, median and p90 discharge),
+the full arrays as `npz`, and a Fig. 6b-style hazard map; see
+[`docs/OVERTAPPING.md`](docs/OVERTAPPING.md) for the formulae, the data
+provenance and the limitations.
+
+<p align="center">
+  <img src="docs/figures/figure6b_overtopping.webp" alt="Fig. 6b reproduction: Hong Kong overtopping hazard map for Typhoon Ragasa" width="92%">
+</p>
+
+**Reproduction of the manuscript's Fig. 6b** — `python -m waveflow overtopping
+--demo --plot` on the Ragasa 2025 ensemble: overtopping index per coastline
+segment at the territorial peak (2025-09-24 03 UTC), the 100-member
+ensemble-mean Hs on the 7,788-node mesh, the HKO flooding reports and tide
+gauges, and three street-scale insets. The same code path recomputes the index
+from raw samples and reproduces the analysis product to float32 precision; the
+printed panel's licensed orthophoto basemap is replaced by Natural Earth.
+
 ## Documentation
 
 | File | Content |
 |---|---|
 | [`docs/INFERENCE.md`](docs/INFERENCE.md) | sampling options, forcing, output format, forecast cycles and leads |
+| [`docs/OVERTAPPING.md`](docs/OVERTAPPING.md) | Hong Kong overtopping index: EurOtop formulae, assets, outputs, limitations |
 | [`docs/DATA.md`](docs/DATA.md) | what `assets.tar.gz` contains, forcing sources, normalization statistics |
 | [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md) | data attribution |
 

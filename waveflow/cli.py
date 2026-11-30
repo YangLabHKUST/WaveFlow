@@ -5,6 +5,8 @@
     python -m waveflow sample --model hk --timestamps 20211013T00 --members 10
     python -m waveflow forecast --init latest --leads 24,48,72
     python -m waveflow plot --run runs/hk_20211013T00
+    python -m waveflow overtopping --run runs/hk_20250924T03 --plot
+    python -m waveflow overtopping --demo --plot
 
 ``setup`` downloads the released checkpoints and the shared mesh assets.
 ``sample`` builds zero-valued wave anchors, fetches the atmospheric forcing from
@@ -371,6 +373,107 @@ def cmd_plot(args) -> int:
     return 0
 
 
+def cmd_overtopping(args) -> int:
+    """Hong Kong coastal overtopping index (EurOtop 2018) from a run."""
+    import csv
+
+    import numpy as np
+
+    from . import overtopping as OT
+    from .figure6b import plot_figure6b
+
+    out = Path(args.out or "output/overtopping").resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    seg = OT.load_segments()
+    print(f"[overtopping] {seg.n_engineered} engineered segments on the HK "
+          f"coastline (threshold q > {OT.Q_CRIT_LPSM:g} L/s/m)")
+
+    samples = node_lat = node_lon = None
+    if args.demo:
+        demo = OT.load_demo()
+        timestamp = str(demo["timestamp"])
+        p_gt1 = demo["p_gt1_lpsm"]
+        q_med, q_p90 = demo["q_med_lpsm"], demo["q_p90_lpsm"]
+        hs_mean = demo["hs_mean"]
+        node_lat, node_lon = demo["node_lat"], demo["node_lon"]
+        timestamps, members = [timestamp], int(demo["members"])
+        print(f"[overtopping] demo product: {demo['event']}, peak {timestamp} "
+              f"({members} members)")
+    else:
+        samples = (Path(args.samples_dir) if args.samples_dir
+                   else Path(args.run) / "samples" if args.run else None)
+        if samples is None:
+            raise SystemExit("give --run or --samples-dir (or use --demo)")
+        if not samples.is_dir():
+            raise SystemExit(f"no samples directory: {samples}")
+        stamps = ([t.strip() for t in args.timestamps.split(",") if t.strip()]
+                  if args.timestamps else None)
+        idx = OT.index_from_samples(samples, seg, timestamps=stamps,
+                                    members=args.members)
+        timestamps, members = idx["timestamps"], idx["members"]
+        if args.time and args.time not in timestamps:
+            raise SystemExit(f"--time {args.time} not among the sample "
+                             f"timestamps {timestamps}")
+        i_map = (timestamps.index(args.time) if args.time
+                 else OT.peak_time_index(idx["p_gt1"]))
+        timestamp = timestamps[i_map]
+        p_gt1 = idx["p_gt1"][:, i_map]
+        q_med, q_p90 = idx["q_med"][:, i_map], idx["q_p90"][:, i_map]
+        hs_mean = _mean_hs(samples, timestamp, members)
+        print(f"[overtopping] {len(timestamps)} timestamp(s) x {members} "
+              f"members from {samples}")
+
+        np.savez_compressed(
+            out / "overtopping_index.npz",
+            seg_id=seg.eng_seg_id, timestamps=np.asarray(timestamps),
+            p_gt1=idx["p_gt1"], q_med_lpsm=idx["q_med"],
+            q_p90_lpsm=idx["q_p90"], n_weir_fallback=idx["n_weir"],
+            q_crit_lpsm=np.asarray(OT.Q_CRIT_LPSM, np.float32))
+        mean_p = np.nanmean(idx["p_gt1"], axis=0)
+        print("[overtopping] territory-mean index per timestamp: " + " ".join(
+            f"{t}={p:.3f}" for t, p in zip(timestamps, mean_p)))
+
+    rows = zip(seg.eng_seg_id.tolist(), seg.coast_type[seg.engineered_rows()],
+               np.asarray(p_gt1, float), np.asarray(q_med, float),
+               np.asarray(q_p90, float))
+    with open(out / "overtopping_index.csv", "w", newline="") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(["seg_id", "coast_type", "p_gt1_lpsm",
+                         "q_med_lpsm", "q_p90_lpsm"])
+        for sid, ctype, p, qm, q9 in rows:
+            writer.writerow([int(sid), str(ctype), f"{p:.4f}",
+                             f"{qm:.3f}", f"{q9:.3f}"])
+    print(f"[overtopping] map time {timestamp}: territory-mean index "
+          f"{float(np.nanmean(p_gt1)):.3f}, segments with P>=0.5 "
+          f"{int((np.asarray(p_gt1) >= 0.5).sum())}, max "
+          f"{float(np.nanmax(p_gt1)):.2f}")
+    print(f"[overtopping] wrote {out / 'overtopping_index.csv'}")
+
+    if args.plot:
+        target = plot_figure6b(
+            p_gt1=p_gt1, seg=seg, timestamp=timestamp,
+            hs_mean=hs_mean, node_lat=node_lat, node_lon=node_lon,
+            out=out / "figure6b.png", dpi=args.dpi)
+        print(f"[overtopping] figure: {target}")
+    return 0
+
+
+def _mean_hs(samples: Path, timestamp: str, members: int):
+    """Ensemble-mean Hs on the 7,788 nodes at one timestamp."""
+    import numpy as np
+
+    total, n = None, 0
+    for k in range(members):
+        path = samples / f"sample_{timestamp}_ens{k:03d}.npz"
+        if not path.exists():
+            continue
+        with np.load(path) as d:
+            hs = d["sample"][:, 0].astype(np.float64)
+        total = hs if total is None else total + hs
+        n += 1
+    return None if total is None else (total / n).astype(np.float32)
+
+
 # ---------------------------------------------------------------------------
 # parser
 # ---------------------------------------------------------------------------
@@ -436,6 +539,27 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", default=None, help="output PNG (default <run>/figures/)")
     p.add_argument("--dpi", type=int, default=200)
     p.set_defaults(func=cmd_plot)
+
+    p = sub.add_parser(
+        "overtopping",
+        help="HK coastal overtopping index + Fig. 6b-style hazard map")
+    p.add_argument("--demo", action="store_true",
+                   help="plot the released Ragasa 2025 peak product (no GPU)")
+    p.add_argument("--run", default=None, help="run directory with samples/")
+    p.add_argument("--samples-dir", default=None,
+                   help="directory with sample_<ts>_ens<NNN>.npz")
+    p.add_argument("--timestamps", default=None,
+                   help="comma-separated valid times (default: every one found)")
+    p.add_argument("--members", type=int, default=0,
+                   help="ensemble members to use (default: every one found)")
+    p.add_argument("--time", default=None,
+                   help="timestamp of the map (default: territory-mean peak)")
+    p.add_argument("--out", default=None,
+                   help="output directory (default output/overtopping)")
+    p.add_argument("--no-plot", dest="plot", action="store_false",
+                   help="write the index only, skip the figure")
+    p.add_argument("--dpi", type=int, default=300)
+    p.set_defaults(func=cmd_overtopping, plot=True)
     return ap
 
 

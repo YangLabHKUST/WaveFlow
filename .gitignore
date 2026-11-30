@@ -6,6 +6,9 @@ downloads/
 reproduced/
 output/
 data/
+# ... but the small HK overtopping tables ship inside the package
+!waveflow/data/
+!waveflow/data/**
 
 # Python
 __pycache__/

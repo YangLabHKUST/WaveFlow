@@ -33,6 +33,28 @@ redistributed; the derived assets carry the CC BY 4.0 terms of the weights.
 Coastlines and land polygons are fetched at run time by `cartopy` from Natural
 Earth (public domain) and GSHHS (public domain). Not bundled.
 
+## Hong Kong overtopping assets
+
+`waveflow/data/hk_overtopping_segments.npz` and
+`waveflow/data/hk_overtopping_demo_ragasa.npz` are derived datasets, not model
+weights:
+
+* **Coastline geometry** — © OpenStreetMap contributors, ODbL 1.0
+  (<https://www.openstreetmap.org/copyright>). The segment table is a derived
+  database distributed under ODbL 1.0; the code that reads it stays MIT.
+  Geometry and segment count were cross-checked against the LandsD
+  1:1,000/1:5,000 shoreline, which is not redistributed.
+* **Crest freeboard** — Hong Kong LandsD 5 m DTM and 1:1,000 SpotHeight
+  (data.gov.hk open data, attribution required), aggregated to one value per
+  segment; the terrain rasters themselves are not bundled.
+* **Toe depth** — derived from the third-party Hong Kong hindcast; only the
+  per-segment depth vector is shipped.
+* **Flooding reports and tide-gauge maxima** — Hong Kong Observatory storm
+  reports and press reports of 2025-09-23/24
+  (`hk_overtopping_hko_ragasa.json`).
+* **Basemap of the released figure** — Natural Earth (public domain). The
+  printed manuscript uses a licensed orthophoto that is not redistributed.
+
 ## WeatherBench2
 
 Attribution: Rasp et al. (2024), WeatherBench 2. The archive is distributed

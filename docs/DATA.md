@@ -24,6 +24,23 @@ weights:
 
 The normalization values are listed at the end of this file.
 
+## 1b. Hong Kong overtopping assets (in the repository)
+
+The overtopping feature ships its small tables inside the package, so `setup`
+is not needed for `waveflow overtopping --demo`:
+
+| Path | Size | Content |
+|---|---|---|
+| `waveflow/data/hk_overtopping_segments.npz` | ≈150 kB | 7,239 coastline segments with geometry, defence type, seaward normal, driving node, crest freeboard and toe depth (1,215 engineered) |
+| `waveflow/data/hk_overtopping_demo_ragasa.npz` | ≈83 kB | Ragasa 2025 peak product: overtopping index, per-segment q quantiles and ensemble-mean Hs on the 7,788 nodes |
+| `waveflow/data/hk_overtopping_hko_ragasa.json` | 2 kB | HKO flooding reports and tide-gauge maxima of the event |
+| `waveflow/data/hk_coordinates.npy` | 61 kB | Hong Kong mesh coordinates (same 7,788 nodes as the samples) |
+
+Provenance and licences (OSM ODbL, LandsD DTM/SpotHeight, HKO reports) are in
+[`docs/THIRD_PARTY.md`](THIRD_PARTY.md); the method is in
+[`docs/OVERTAPPING.md`](OVERTAPPING.md).
+
+
 ## 2. Atmospheric forcing (public)
 
 | Source | Use | Access |

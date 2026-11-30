@@ -1,0 +1,112 @@
+{
+ "event": "Super Typhoon Ragasa (2518)",
+ "window_hkt": "2025-09-22 .. 2025-09-25",
+ "source": "Hong Kong Observatory storm reports + press reports",
+ "flooding_locations": [
+  {
+   "name": "Tai O",
+   "lat": 22.2546,
+   "lon": 113.8617,
+   "tier": "confirmed",
+   "mechanism": "surge"
+  },
+  {
+   "name": "Sam Ka Tsuen (Lei Yue Mun)",
+   "lat": 22.285,
+   "lon": 114.238,
+   "tier": "confirmed",
+   "mechanism": "surge"
+  },
+  {
+   "name": "Kar Wo Lei (Tuen Mun)",
+   "lat": 22.372,
+   "lon": 113.998,
+   "tier": "confirmed",
+   "mechanism": "surge"
+  },
+  {
+   "name": "Chai Wan",
+   "lat": 22.2686,
+   "lon": 114.2445,
+   "tier": "confirmed",
+   "mechanism": "overtopping"
+  },
+  {
+   "name": "Cheung Chau",
+   "lat": 22.2108,
+   "lon": 114.0293,
+   "tier": "confirmed",
+   "mechanism": "overtopping"
+  },
+  {
+   "name": "Aberdeen (Ocean Park hotel)",
+   "lat": 22.2369,
+   "lon": 114.1654,
+   "tier": "confirmed",
+   "mechanism": "overtopping"
+  },
+  {
+   "name": "Tseung Kwan O South",
+   "lat": 22.2977,
+   "lon": 114.2645,
+   "tier": "confirmed",
+   "mechanism": "overtopping"
+  },
+  {
+   "name": "Sha Tin - Shing Mun River",
+   "lat": 22.3885,
+   "lon": 114.19,
+   "tier": "borderline",
+   "mechanism": "rain/river"
+  },
+  {
+   "name": "Tai Po - Lam Tsuen River",
+   "lat": 22.4503,
+   "lon": 114.1648,
+   "tier": "borderline",
+   "mechanism": "rain/river"
+  }
+ ],
+ "tide_gauge_maxima": [
+  {
+   "station": "Quarry Bay",
+   "lat": 22.291,
+   "lon": 114.213,
+   "max_level_mcd": 3.4,
+   "max_surge_m": 1.59,
+   "max_level_time_hkt": "2025-09-24 10:32"
+  },
+  {
+   "station": "Shek Pik",
+   "lat": 22.226,
+   "lon": 113.894,
+   "max_level_mcd": 3.6,
+   "max_surge_m": 1.55,
+   "max_level_time_hkt": "2025-09-24 10:46"
+  },
+  {
+   "station": "Tai Miu Wan",
+   "lat": 22.271,
+   "lon": 114.29,
+   "max_level_mcd": 3.46,
+   "max_surge_m": 1.74,
+   "max_level_time_hkt": "2025-09-24 09:01"
+  },
+  {
+   "station": "Tai Po Kau",
+   "lat": 22.443,
+   "lon": 114.184,
+   "max_level_mcd": 3.75,
+   "max_surge_m": 2.1,
+   "max_level_time_hkt": "2025-09-24 09:37"
+  },
+  {
+   "station": "Tsim Bei Tsui",
+   "lat": 22.487,
+   "lon": 114.003,
+   "max_level_mcd": 3.77,
+   "max_surge_m": 1.48,
+   "max_level_time_hkt": "2025-09-24 12:12"
+  }
+ ]
+}
