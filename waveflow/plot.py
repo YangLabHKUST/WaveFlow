@@ -85,13 +85,17 @@ def _figure(timeseries: dict, var: str, coords: np.ndarray, domain: str,
 
     lon, lat = coords[:, 1], coords[:, 0]
     label, cmap, floor = STYLE[var]
+    # 99.9th percentile + an overflow arrow: a 99.5 cut flattens the storm
+    # peaks (the global field tops out near 18 m against a 5.5 m p99.5)
     if floor is None:                                  # water level: symmetric
-        vmax = float(np.nanpercentile(np.abs(mean), 99.5)) or 1.0
+        vmax = float(np.nanpercentile(np.abs(mean), 99.9)) or 1.0
         vmin, vmax = -vmax, vmax
+        extend = "both"
     else:
         vmin = 0.0
-        vmax = float(np.nanpercentile(mean, 99.5)) or 1.0
-    std_vmax = float(np.nanpercentile(std, 99.5)) or 1.0
+        vmax = float(np.nanpercentile(mean, 99.9)) or 1.0
+        extend = "max"
+    std_vmax = float(np.nanpercentile(std, 99.9)) or 1.0
 
     if domain == "global":
         proj = ccrs.Robinson()
@@ -133,7 +137,8 @@ def _figure(timeseries: dict, var: str, coords: np.ndarray, domain: str,
                           crs=ccrs.PlateCarree())
         ax.set_title(f"{title}", fontsize=10)
         cbar = fig.colorbar(m, ax=ax, orientation="horizontal",
-                            fraction=0.044, pad=0.06, shrink=0.9)
+                            fraction=0.044, pad=0.06, shrink=0.9,
+                            extend=extend)
         cbar.set_label(label if title != "ensemble std" else f"std {label}",
                        fontsize=9)
         cbar.ax.tick_params(labelsize=8)
