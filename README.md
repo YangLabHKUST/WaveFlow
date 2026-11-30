@@ -136,6 +136,14 @@ GRIB decoding needs `eccodes` (`conda install -c conda-forge eccodes`, or
 `environment.yml`. See `docs/INFERENCE.md` for cycle timing, the frame layout
 and the lead-time semantics.
 
+<p align="center">
+  <img src="docs/figures/example_forecast.webp" alt="Example: 24 h global forecast" width="92%">
+</p>
+
+<sub>**Example output** — `python -m waveflow forecast --model global --leads 24
+--members 2 --plot` on the 2026-11-27 18Z cycle (valid 2026-11-28 18Z): one
+member, the ensemble mean and the ensemble spread of Hs on the global mesh.</sub>
+
 ## Plot
 
 ```bash
