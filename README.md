@@ -116,8 +116,8 @@ python -m waveflow sample --model global --timestamps 20220924T00 --members 10 -
 The atmospheric forcing comes from WeatherBench2 on demand (public, anonymous
 access); `--era5-dir` points the loader at your own NetCDF frames instead.
 `--ens-members` emulates a forecast by forcing each member with a different
-member of an archived IFS ensemble. See `docs/INFERENCE.md` for the output
-layout, the forcing options, memory and timing.
+member of an archived IFS ensemble. See `docs/INFERENCE.md` for the flags, the
+forcing options and the output layout.
 
 <p align="center">
   <img src="docs/figures/sample/hk/20211013T00.webp" alt="10-member ensemble on the Hong Kong mesh" width="92%">
@@ -156,8 +156,8 @@ averages them, and runs the checkpoint at every lead. Each lead writes
 
 GRIB decoding needs `eccodes` (`conda install -c conda-forge eccodes`, or
 `pip install --target .deps eccodes`); everything else is already in
-`environment.yml`. See `docs/INFERENCE.md` for cycle timing, the frame layout
-and the lead-time semantics.
+`environment.yml`. See `docs/INFERENCE.md` for the cycle timing and the lead
+semantics.
 
 ## Plot
 
@@ -207,7 +207,7 @@ Earth is the fallback if the asset is absent.
 
 | File | Content |
 |---|---|
-| [`docs/INFERENCE.md`](docs/INFERENCE.md) | sampling options, forcing, output format, forecast cycles and leads |
+| [`docs/INFERENCE.md`](docs/INFERENCE.md) | sample/forecast flags, forcing, output format, plots |
 | [`docs/OVERTAPPING.md`](docs/OVERTAPPING.md) | Hong Kong overtopping index: EurOtop formulae, assets, outputs, limitations |
 | [`docs/DATA.md`](docs/DATA.md) | what `assets.tar.gz` contains, forcing sources, normalization statistics |
 | [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md) | data attribution |
