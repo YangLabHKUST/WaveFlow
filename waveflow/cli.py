@@ -34,7 +34,7 @@ HERE = Path(__file__).resolve().parent
 MODELS = {
     "hk": {
         "config": "configs/release/hk_4var.yaml",
-        "weights": "waveflow-hk-4var-ep49.pt",
+        "weights": "waveflow-hk-4var-ep50.pt",
         "region": "hk",
         "era5_region": "hk",
         "era5_frames": 8,
@@ -45,7 +45,7 @@ MODELS = {
     },
     "global": {
         "config": "configs/release/global_4var.yaml",
-        "weights": "waveflow-global-4var-ep199.pt",
+        "weights": "waveflow-global-4var-ep200.pt",
         "region": "global_4var",
         "era5_region": "global",
         "era5_frames": 4,

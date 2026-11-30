@@ -68,7 +68,7 @@ reading a checkpoint.
 | `elev` | `(x - mean) / std` |
 | ERA5 `u10`, `v10`, `msl` | min-max to `[-1, 1]`: `2 * (x - min) / (max - min) - 1` |
 
-## Global four-variable model (`waveflow-global-4var-ep199.pt`)
+## Global four-variable model (`waveflow-global-4var-ep200.pt`)
 
 File: `data/global_hindcast/statistics_4var.json`
 
@@ -84,7 +84,7 @@ File: `data/global_hindcast/statistics_4var.json`
 ERA5 normalization for this model uses
 `data/era5/era5_statistics_global.json` (same global min/max as above).
 
-## Hong Kong four-variable model (`waveflow-hk-4var-ep49.pt`)
+## Hong Kong four-variable model (`waveflow-hk-4var-ep50.pt`)
 
 Files:
 

@@ -18,11 +18,8 @@ sample from them**.
 
 | Checkpoint | Domain | Variables | Nodes | Params | Epoch |
 |---|---|---|---|---|---|
-| `waveflow-hk-4var-ep49.pt` | Hong Kong waters | Hs, Tp, Dm, water level | 7,788 | 45.69 M | 50 |
-| `waveflow-global-4var-ep199.pt` | global ocean | Hs, Tp, Dm, water level | 651,652 | 966.04 M | 200 |
-
-The file names carry the 0-based epoch index used by the training loop (`ep49`
-is the 50th epoch, `ep199` the 200th); the tables quote 50 and 200.
+| `waveflow-hk-4var-ep50.pt` | Hong Kong waters | Hs, Tp, Dm, water level | 7,788 | 45.69 M | 50 |
+| `waveflow-global-4var-ep200.pt` | global ocean | Hs, Tp, Dm, water level | 651,652 | 966.04 M | 200 |
 
 All checkpoints are EMA-only: the EMA weights are baked into
 `model_state_dict` and the non-EMA buffers are preserved. Load them with
@@ -103,8 +100,8 @@ model mesh, with Natural Earth coastlines; `--var` picks `hs`, `tp`, `dm` or
 
 | Name | Model | Params | Size | Epoch | Config |
 |---|---|---|---|---|---|
-| `waveflow-hk-4var-ep49.pt` | Hong Kong, four variables | 45.69 M | 183.1 MB | 50 | `configs/release/hk_4var.yaml` |
-| `waveflow-global-4var-ep199.pt` | global mesh, four variables | 966.04 M | 3,883.3 MB | 200 | `configs/release/global_4var.yaml` |
+| `waveflow-hk-4var-ep50.pt` | Hong Kong, four variables | 45.69 M | 183.1 MB | 50 | `configs/release/hk_4var.yaml` |
+| `waveflow-global-4var-ep200.pt` | global mesh, four variables | 966.04 M | 3,883.3 MB | 200 | `configs/release/global_4var.yaml` |
 
 Each file is a PyTorch checkpoint with `model_state_dict` (the EMA weights,
 ready to sample), `epoch`, and the run `config`. The state dict also carries
