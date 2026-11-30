@@ -2,18 +2,17 @@
 
 The figure stacks four data layers on the Hong Kong coastline:
 
-1. the model mesh, every node coloured by the ensemble-mean Hs;
-2. the engineering coastline, every segment coloured by the overtopping index
+1. the LandsD orthophoto basemap (HK GeoData Store imagery, downsampled and
+   shipped as a 0.85-alpha webp; see ``docs/THIRD_PARTY.md``);
+2. the model mesh, every node coloured by the ensemble-mean Hs;
+3. the engineering coastline, every segment coloured by the overtopping index
    ``P(q > 1 L/s/m)`` (the quantity computed in :mod:`waveflow.overtopping`);
-3. the HKO flooding reports of the event (black dots) and the HKO tide gauges
-   (red triangles);
-4. three street-scale insets (b1-b3) around the segments used in the paper's
-   panel d, each framed on the main map.
+4. the HKO flooding reports of the event (black dots), the HKO tide gauges
+   (red triangles) and three street-scale insets around the segments used in
+   the paper's panel d, each framed on the main map.
 
-The orthophoto basemap of the printed figure is licensed imagery and is not
-redistributed here; land and sea come from Natural Earth, and the coastline is
-drawn from the released segment table itself.  Data layers, colour scales and
-layout follow the paper.
+Colours, layer order, colour scales and layout follow the printed panel.  If
+the basemap asset is missing the figure falls back to Natural Earth land/sea.
 
 Usage::
 
@@ -23,6 +22,7 @@ Usage::
 from __future__ import annotations
 
 import datetime as dt
+import json
 from pathlib import Path
 
 import numpy as np
@@ -55,18 +55,24 @@ GAUGE_LABELS = {
     "Tsim Bei Tsui": (-0.008, 0.006, "right"),
 }
 
+DATA_DIR = Path(__file__).resolve().parent / "data"
+BASEMAP_WEBP = DATA_DIR / "hk_overtopping_basemap.webp"
+BASEMAP_META = DATA_DIR / "hk_overtopping_basemap.json"
+
 # layout (mm)
-CANVAS = (170.0, 185.0)
+CANVAS = (170.0, 196.0)
 MAP_X, MAP_Y, MAP_W = 10.0, 8.0, 150.0
 CBAR_Y, CBAR_W = 122.0, 60.0
-LEGEND_Y = 133.0
-INSET_Y, INSET_W, INSET_GAP = 143.0, 46.0, 8.0
+INSET_Y, INSET_W, INSET_GAP = 140.0, 46.0, 8.0
+LEGEND_Y = 186.0
 
 P_CMAP, P_VMIN, P_VMAX = "plasma", 0.0, 1.0
 HS_CMAP = "turbo"
 LAND, OCEAN, COAST = "#F2EFE9", "#E6EFF7", "#B3BDC6"
-SEG_ALL, SEG_ENG_LW = "#B9B9B9", 0.55
-USE_NE_BASEMAP = True
+SEG_ALL, SEG_ENG_LW = "#E9E9E9", 0.9
+NODE_SIZE, NODE_SIZE_INSET = 5.2, 16.0
+
+_BASEMAP = None
 
 
 # ---------------------------------------------------------------------------
@@ -79,7 +85,7 @@ def _matplotlib():
     plt.rcParams.update({
         "font.family": "sans-serif",
         "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"],
-        "font.size": 7, "axes.titlesize": 7.5, "axes.labelsize": 7,
+        "font.size": 7, "axes.titlesize": 8, "axes.labelsize": 7,
         "xtick.labelsize": 6, "ytick.labelsize": 6, "legend.fontsize": 6,
         "axes.linewidth": 0.6, "xtick.major.width": 0.6,
         "ytick.major.width": 0.6, "xtick.major.size": 2.5,
@@ -107,6 +113,20 @@ def _cartopy(repo: Path | None = None):
     return ccrs, cfeature
 
 
+def _basemap():
+    """``(rgba image, meta dict)`` of the packaged orthophoto, or ``None``."""
+    global _BASEMAP
+    if _BASEMAP is None:
+        if not (BASEMAP_WEBP.exists() and BASEMAP_META.exists()):
+            _BASEMAP = False
+        else:
+            import matplotlib.pyplot as plt
+
+            _BASEMAP = (plt.imread(str(BASEMAP_WEBP)),
+                        json.loads(BASEMAP_META.read_text(encoding="utf-8")))
+    return _BASEMAP or None
+
+
 def _ax(fig, x, y_top, w, h, canvas):
     cw, ch = canvas
     return fig.add_axes([x / cw, 1 - (y_top + h) / ch, w / cw, h / ch])
@@ -128,8 +148,8 @@ def _map_ax(fig, x, y_top, w, canvas, ccrs, region=REGION, gridlines=True):
         gl.right_labels = False
         gl.xformatter = LONGITUDE_FORMATTER
         gl.yformatter = LATITUDE_FORMATTER
-        gl.xlabel_style = {"size": 6}
-        gl.ylabel_style = {"size": 6, "rotation": 90, "va": "center"}
+        gl.xlabel_style = {"size": 8}
+        gl.ylabel_style = {"size": 8, "rotation": 90, "va": "center"}
         gl.xlocator = mticker.MultipleLocator(0.2)
         gl.ylocator = mticker.MultipleLocator(0.2)
     return ax, h
@@ -193,23 +213,18 @@ def plot_figure6b(*, p_gt1, seg, hko=None, timestamp="", hs_mean=None,
 
     # ---- main map ----------------------------------------------------------
     ax, _ = _map_ax(fig, MAP_X, MAP_Y, MAP_W, CANVAS, ccrs)
-    ax.set_facecolor("#FCFCFA")
-    if USE_NE_BASEMAP:
-        ax.add_feature(cfeature.OCEAN, facecolor=OCEAN, zorder=0)
-        ax.add_feature(cfeature.LAND, facecolor=LAND, zorder=0)
-        ax.add_feature(cfeature.COASTLINE, edgecolor=COAST, linewidth=0.35,
-                       zorder=1)
+    _draw_basemap(ax, ccrs, cfeature, region=REGION)
 
     sc_hs = None
     if hs_mean is not None:
         hs = np.asarray(hs_mean, dtype=float)
         vmax = max(3.0, float(np.nanpercentile(hs, 97)))
-        sc_hs = ax.scatter(node_lon, node_lat, c=hs, s=1.2, cmap=HS_CMAP,
-                           vmin=0.0, vmax=vmax, lw=0, alpha=0.85, zorder=2,
+        sc_hs = ax.scatter(node_lon, node_lat, c=hs, s=NODE_SIZE,
+                           cmap=HS_CMAP, vmin=0.0, vmax=vmax, lw=0, zorder=2,
                            rasterized=True, transform=ccrs.PlateCarree())
 
     ax.add_collection(LineCollection(
-        _lines(seg), linewidths=0.3, colors=SEG_ALL, zorder=3,
+        _lines(seg), linewidths=0.45, colors=SEG_ALL, zorder=3,
         transform=ccrs.PlateCarree(), capstyle="round"))
 
     eng_rows = seg.engineered_rows()
@@ -221,33 +236,26 @@ def plot_figure6b(*, p_gt1, seg, hko=None, timestamp="", hs_mean=None,
     lc.set_clim(P_VMIN, P_VMAX)
     ax.add_collection(lc)
 
-    _draw_hko(ax, hko, HKO_LABELS, ccrs, ms=3.0)
-    _draw_gauges(ax, hko, GAUGE_LABELS, ccrs, ms=3.2)
-    _draw_stars(ax, seg, star_segs, ccrs, ms=4.5)
+    _draw_hko(ax, hko, HKO_LABELS, ccrs, ms=4.6)
+    _draw_gauges(ax, hko, GAUGE_LABELS, ccrs, ms=4.8)
+    _draw_stars(ax, seg, star_segs, ccrs, ms=6.5)
     if insets:
         _draw_inset_frames(ax, ccrs)
-    ax.set_title(title or _hkt_label(timestamp), fontsize=7.5, pad=3)
+    ax.set_title(title or _hkt_label(timestamp), fontsize=10.5, pad=5)
 
     # ---- colour bars -------------------------------------------------------
-    cax = _ax(fig, MAP_X, CBAR_Y, CBAR_W, 2.6, CANVAS)
+    cax = _ax(fig, MAP_X, CBAR_Y, CBAR_W, 3.6, CANVAS)
     cb = fig.colorbar(lc, cax=cax, orientation="horizontal")
-    cb.set_label(r"$P(q > 1$ L/s/m$)$", fontsize=6.5, labelpad=2.0)
-    cb.ax.tick_params(labelsize=6, length=2)
-    cax2 = _ax(fig, MAP_X + CBAR_W + 20.0, CBAR_Y, CBAR_W, 2.6, CANVAS)
+    cb.set_label(r"$P(q > 1$ L/s/m$)$", fontsize=9, labelpad=3.0)
+    cb.ax.tick_params(labelsize=8, length=2.5)
+    cax2 = _ax(fig, MAP_X + CBAR_W + 20.0, CBAR_Y, CBAR_W, 3.6, CANVAS)
     if sc_hs is not None:
         cbh = fig.colorbar(sc_hs, cax=cax2, orientation="horizontal",
                            extend="max")
-        cbh.set_label(r"ens.-mean $H_s$ (m)", fontsize=6.5, labelpad=2.0)
-        cbh.ax.tick_params(labelsize=6, length=2)
+        cbh.set_label(r"ens.-mean $H_s$ (m)", fontsize=9, labelpad=3.0)
+        cbh.ax.tick_params(labelsize=8, length=2.5)
     else:
         cax2.axis("off")
-
-    # ---- legend ------------------------------------------------------------
-    fig.legend(handles=_legend_handles(Line2D), loc="upper left", ncol=3,
-               frameon=False, fontsize=6, handlelength=1.2,
-               columnspacing=1.8, borderpad=0.2,
-               bbox_to_anchor=(MAP_X / CANVAS[0],
-                               1 - (LEGEND_Y - 2.0) / CANVAS[1]))
 
     # ---- insets ------------------------------------------------------------
     if insets:
@@ -255,9 +263,18 @@ def plot_figure6b(*, p_gt1, seg, hko=None, timestamp="", hs_mean=None,
         for spec in INSETS:
             axi, _ = _map_ax(fig, x, INSET_Y, INSET_W, CANVAS, ccrs,
                              region=spec["region"], gridlines=False)
-            _draw_inset(axi, spec, seg, p, hko, ccrs, hs_mean,
+            _draw_inset(axi, spec, seg, p, hko, ccrs, cfeature, hs_mean,
                         node_lat, node_lon)
             x += INSET_W + INSET_GAP
+
+    # ---- legend (centred under the insets, as in the printed panel) --------
+    fig.legend(handles=_legend_handles(Line2D), loc="upper center", ncol=3,
+               frameon=False, fontsize=8.5, handlelength=1.3,
+               columnspacing=2.2, borderpad=0.2,
+               bbox_to_anchor=(0.5, 1 - LEGEND_Y / CANVAS[1]))
+
+    fig.text(8.0 / CANVAS[0], 1 - 4.0 / CANVAS[1], "b", fontsize=11,
+             fontweight="bold", ha="left", va="center")
 
     target = Path(out) if out else Path("output/overtopping/figure6b.png")
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -267,33 +284,65 @@ def plot_figure6b(*, p_gt1, seg, hko=None, timestamp="", hs_mean=None,
 
 
 # ---------------------------------------------------------------------------
-def _draw_hko(ax, hko, label_map, ccrs, ms=3.0, labels=True):
+def _draw_basemap(ax, ccrs, cfeature, region=REGION, tag=None):
+    """Orthophoto basemap if packaged (main map or an inset crop), else
+    Natural Earth land/sea."""
+    bm = _basemap()
+    if bm is not None:
+        img, meta = bm
+        ax.set_facecolor("white")
+        if tag is None:
+            extent, image = meta["extent"], img
+        else:
+            extent = meta["insets"].get(tag)
+            image = None
+            path = DATA_DIR / f"hk_overtopping_inset_{tag}.webp"
+            if extent is None or not path.exists():
+                extent = None
+            else:
+                import matplotlib.pyplot as plt
+
+                image = plt.imread(str(path))
+        if extent is not None:
+            ax.imshow(image, extent=extent, origin="upper", zorder=0,
+                      interpolation="bilinear",
+                      transform=ccrs.PlateCarree())
+            return
+    # fallback: Natural Earth
+    ax.add_feature(cfeature.OCEAN, facecolor=OCEAN, zorder=0)
+    ax.add_feature(cfeature.LAND, facecolor=LAND, zorder=0)
+    if tag is None:
+        ax.add_feature(cfeature.COASTLINE, edgecolor=COAST, linewidth=0.35,
+                       zorder=1)
+
+
+def _draw_hko(ax, hko, label_map, ccrs, ms=3.2, labels=True):
     for f in hko.get("flooding_locations", []):
         ax.plot(f["lon"], f["lat"], marker="o", ms=ms, mfc="#111111",
-                mec="#111111", mew=0.8, zorder=7, transform=ccrs.PlateCarree())
+                mec="white", mew=0.5, zorder=7, transform=ccrs.PlateCarree())
         if labels and f["name"] in label_map:
             lab, dx, dy, ha = label_map[f["name"]]
-            ax.text(f["lon"] + dx, f["lat"] + dy, lab, fontsize=6, ha=ha,
+            ax.text(f["lon"] + dx, f["lat"] + dy, lab, fontsize=8.5, ha=ha,
                     va="center", color="#111111", zorder=8,
                     transform=ccrs.PlateCarree(),
-                    bbox=dict(boxstyle="round,pad=0.08", fc="white",
-                              ec="none", alpha=0.75))
+                    bbox=dict(boxstyle="round,pad=0.12", fc="white",
+                              ec="none", alpha=0.85))
 
 
-def _draw_gauges(ax, hko, label_map, ccrs, ms=3.2, labels=True):
+def _draw_gauges(ax, hko, label_map, ccrs, ms=3.4, labels=True):
     for g in hko.get("tide_gauge_maxima", []):
         ax.plot(g["lon"], g["lat"], marker="^", ms=ms, mfc="white",
                 mec="#B2182B", mew=1.0, zorder=7, transform=ccrs.PlateCarree())
         if labels and g["station"] in label_map:
             dx, dy, ha = label_map[g["station"]]
-            ax.text(g["lon"] + dx, g["lat"] + dy, g["station"], fontsize=6,
+            ax.text(g["lon"] + dx, g["lat"] + dy, g["station"], fontsize=8.5,
                     ha=ha, va="center", color="#B2182B", zorder=8,
                     transform=ccrs.PlateCarree(),
-                    bbox=dict(boxstyle="round,pad=0.08", fc="white",
-                              ec="none", alpha=0.75))
+                    bbox=dict(boxstyle="round,pad=0.12", fc="white",
+                              ec="none", alpha=0.85))
 
 
-def _draw_stars(ax, seg, star_segs, ccrs, ms=4.5):
+def _draw_stars(ax, seg, star_segs, ccrs, ms=6.5):
     if not star_segs:
         return
     pos = {int(s): i for i, s in enumerate(seg.seg_id)}
@@ -314,32 +363,31 @@ def _draw_inset_frames(ax, ccrs):
         ax.add_patch(Rectangle((lon0, lat0), lon1 - lon0, lat1 - lat0,
                                fill=False, edgecolor="black", lw=0.8, ls="--",
                                zorder=9, transform=ccrs.PlateCarree()))
-        ax.text(spec["tag_xy"][0], spec["tag_xy"][1], spec["tag"], fontsize=6,
-                fontweight="bold", ha="left", va="bottom", zorder=9,
-                transform=ccrs.PlateCarree(),
-                bbox=dict(boxstyle="round,pad=0.1", fc="white", ec="black",
-                          lw=0.5))
+        ax.text(spec["tag_xy"][0], spec["tag_xy"][1], spec["tag"],
+                fontsize=9, fontweight="bold", ha="left", va="bottom",
+                zorder=9, transform=ccrs.PlateCarree(),
+                bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="black",
+                          lw=0.6))
 
 
-def _draw_inset(ax, spec, seg, p, hko, ccrs, hs_mean,
+def _draw_inset(ax, spec, seg, p, hko, ccrs, cfeature, hs_mean,
                 node_lat=None, node_lon=None):
-    """Inset on a plain background: the Natural Earth coast is too coarse at
-    this scale, so the released segment table itself draws the shoreline."""
     from matplotlib.collections import LineCollection
 
-    ax.set_facecolor("#FBFCFD")
-    ax.add_collection(LineCollection(
-        _lines(seg), linewidths=0.5, colors="#BDBDBD", zorder=2,
-        transform=ccrs.PlateCarree(), capstyle="round"))
+    _draw_basemap(ax, ccrs, cfeature, region=spec["region"], tag=spec["tag"])
+    ax.set_extent(spec["region"], crs=ccrs.PlateCarree())
 
     if hs_mean is not None:
         hs = np.asarray(hs_mean, dtype=float)
         vmax = max(3.0, float(np.nanpercentile(hs, 97)))
-        ax.scatter(node_lon, node_lat, c=hs, s=7.0, cmap=HS_CMAP, vmin=0.0,
-                   vmax=vmax, lw=0, alpha=0.95, zorder=3,
+        ax.scatter(node_lon, node_lat, c=hs, s=NODE_SIZE_INSET,
+                   cmap=HS_CMAP, vmin=0.0, vmax=vmax, lw=0, zorder=3,
                    transform=ccrs.PlateCarree())
 
-    lc = LineCollection(_lines(seg, seg.engineered_rows()), linewidths=0.9,
+    ax.add_collection(LineCollection(
+        _lines(seg), linewidths=0.4, colors="#E4E4E4", zorder=2,
+        transform=ccrs.PlateCarree(), capstyle="round"))
+    lc = LineCollection(_lines(seg, seg.engineered_rows()), linewidths=1.0,
                         zorder=5, transform=ccrs.PlateCarree(),
                         capstyle="round")
     lc.set_array(p)
@@ -347,10 +395,10 @@ def _draw_inset(ax, spec, seg, p, hko, ccrs, hs_mean,
     lc.set_clim(P_VMIN, P_VMAX)
     ax.add_collection(lc)
 
-    _draw_hko(ax, hko, {}, ccrs, ms=2.6, labels=False)
-    _draw_gauges(ax, hko, {}, ccrs, ms=2.4, labels=False)
-    _draw_stars(ax, seg, spec["stars"], ccrs, ms=6.5)
-    ax.text(0.025, 0.975, spec["tag"], transform=ax.transAxes, fontsize=7,
+    _draw_hko(ax, hko, {}, ccrs, ms=4.2, labels=False)
+    _draw_gauges(ax, hko, {}, ccrs, ms=4.0, labels=False)
+    _draw_stars(ax, seg, spec["stars"], ccrs, ms=9.5)
+    ax.text(0.025, 0.975, spec["tag"], transform=ax.transAxes, fontsize=9,
             fontweight="bold", ha="left", va="top", zorder=10,
             bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none",
                       alpha=0.85))
@@ -366,7 +414,7 @@ def _node_coords(n_nodes: int = 7788):
         repo = bootstrap.REPO
     except Exception:                      # noqa: BLE001 - standalone import
         repo = Path(__file__).resolve().parent.parent
-    for path in (Path(__file__).resolve().parent / "data" / "hk_coordinates.npy",
+    for path in (DATA_DIR / "hk_coordinates.npy",
                  Path("data/hindcast/hk_coordinates.npy"),
                  repo / "data/hindcast/hk_coordinates.npy"):
         if path.exists():
@@ -380,7 +428,7 @@ def _node_coords(n_nodes: int = 7788):
 def _legend_handles(Line2D):
     return [
         Line2D([0], [0], marker="o", ls="", ms=3.5, mfc="#111111",
-               mec="#111111", label="flooding report (HKO)"),
+               mec="white", mew=0.5, label="flooding report (HKO)"),
         Line2D([0], [0], marker="*", ls="", ms=6, mfc="#FF00FF",
                mec="black", mew=0.5, label="panel d segment"),
         Line2D([0], [0], marker="^", ls="", ms=4, mfc="white",

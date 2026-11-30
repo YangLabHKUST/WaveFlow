@@ -95,10 +95,14 @@ The code path is the same one used for a live run: `--samples-dir` recomputes
 reproduces the analysis product to float32 precision — max `|Δq| = 2.4e-4`
 L/s/m and `|ΔOI| = 0` over all 1,215 segments.
 
-The printed panel uses a licensed orthophoto basemap and a 1:1,000 shoreline;
-neither is redistributed here. The released figure is drawn on Natural Earth
-land/sea (public domain) with the coastline coming from the segment table
-itself, so the data layers — mesh Hs, coloured segments, HKO points, insets —
+The panel uses the same LandsD orthophoto basemap as the manuscript: a
+downsampled copy ships with the package (`hk_overtopping_basemap.webp`,
+2,200 px wide, alpha 0.85 inside HKSAR and transparent outside, as in the
+paper), together with one crop per inset. Imagery is reproduced under the
+DATA.GOV.HK terms of use, with acknowledgement to the Government of the Hong
+Kong SAR (LandsD) — see [`THIRD_PARTY.md`](THIRD_PARTY.md). If the asset is
+missing the figure falls back to Natural Earth land/sea. The data layers —
+mesh Hs, coloured segments, HKO points, insets —
 match the paper but the basemap does not.
 
 ## Limitations
@@ -130,4 +134,4 @@ match the paper but the basemap does not.
 * Flooding reports and tide-gauge maxima: Hong Kong Observatory storm reports
   and press reports of 2025-09-23/24, compiled in
   `hk_overtopping_hko_ragasa.json`.
-* Basemap: Natural Earth (public domain), fetched at run time by cartopy.
+* Basemap: LandsD digital orthophoto via the HK GeoData Store (DATA.GOV.HK), downsampled and shipped with acknowledgement; Natural Earth (public domain) is the fallback.

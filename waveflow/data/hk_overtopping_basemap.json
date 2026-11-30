@@ -1,0 +1,31 @@
+{
+ "extent": [
+  113.8,
+  114.48,
+  22.11,
+  22.6
+ ],
+ "alpha": 0.8509803921568627,
+ "source": "Hong Kong LandsD digital orthophoto via the HK GeoData Store imagery tiles (mapapi.geodata.gov.hk), downsampled",
+ "attribution": "Imagery © Government of the Hong Kong SAR (LandsD), DATA.GOV.HK; reproduced with acknowledgement.",
+ "insets": {
+  "b1": [
+   114.138,
+   114.188,
+   22.217,
+   22.259
+  ],
+  "b2": [
+   114.172,
+   114.222,
+   22.432,
+   22.474
+  ],
+  "b3": [
+   114.209,
+   114.266,
+   22.263,
+   22.309
+  ]
+ }
+}

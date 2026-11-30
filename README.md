@@ -186,8 +186,10 @@ provenance and the limitations.
 segment at the territorial peak (2025-09-24 03 UTC), the 100-member
 ensemble-mean Hs on the 7,788-node mesh, the HKO flooding reports and tide
 gauges, and three street-scale insets. The same code path recomputes the index
-from raw samples and reproduces the analysis product to float32 precision; the
-printed panel's licensed orthophoto basemap is replaced by Natural Earth.
+from raw samples and reproduces the analysis product to float32 precision. The
+panel uses the manuscript's LandsD orthophoto basemap, shipped downsampled with
+acknowledgement to the Government of the Hong Kong SAR (DATA.GOV.HK); Natural
+Earth is the fallback if the asset is absent.
 
 ## Documentation
 

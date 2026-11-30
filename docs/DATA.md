@@ -35,6 +35,8 @@ is not needed for `waveflow overtopping --demo`:
 | `waveflow/data/hk_overtopping_demo_ragasa.npz` | ≈83 kB | Ragasa 2025 peak product: overtopping index, per-segment q quantiles and ensemble-mean Hs on the 7,788 nodes |
 | `waveflow/data/hk_overtopping_hko_ragasa.json` | 2 kB | HKO flooding reports and tide-gauge maxima of the event |
 | `waveflow/data/hk_coordinates.npy` | 61 kB | Hong Kong mesh coordinates (same 7,788 nodes as the samples) |
+| `waveflow/data/hk_overtopping_basemap.webp` | 480 kB | Fig. 6b basemap: downsampled LandsD orthophoto (DATA.GOV.HK, acknowledgement required) |
+| `waveflow/data/hk_overtopping_inset_b{1,2,3}.webp` | ≈160 kB | Street-scale crops for the three insets |
 
 Provenance and licences (OSM ODbL, LandsD DTM/SpotHeight, HKO reports) are in
 [`docs/THIRD_PARTY.md`](THIRD_PARTY.md); the method is in

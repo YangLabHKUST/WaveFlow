@@ -52,8 +52,14 @@ weights:
 * **Flooding reports and tide-gauge maxima** — Hong Kong Observatory storm
   reports and press reports of 2025-09-23/24
   (`hk_overtopping_hko_ragasa.json`).
-* **Basemap of the released figure** — Natural Earth (public domain). The
-  printed manuscript uses a licensed orthophoto that is not redistributed.
+* **Basemap of the released figure** — Hong Kong LandsD digital orthophoto,
+  served by the HK GeoData Store imagery tile service
+  (mapapi.geodata.gov.hk), mosaicked at 0.0001°, downsampled to 2,200 px and
+  shipped as `waveflow/data/hk_overtopping_basemap.webp` plus one crop per
+  inset. Reproduced under the DATA.GOV.HK terms of use, which permit
+  distribution and reproduction with acknowledgement: imagery © Government of
+  the Hong Kong SAR (LandsD), DATA.GOV.HK. Natural Earth (public domain) is
+  the fallback when the asset is absent.
 
 ## WeatherBench2
 
