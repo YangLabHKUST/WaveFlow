@@ -60,11 +60,11 @@ BASEMAP_WEBP = DATA_DIR / "hk_overtopping_basemap.webp"
 BASEMAP_META = DATA_DIR / "hk_overtopping_basemap.json"
 
 # layout (mm)
-CANVAS = (170.0, 196.0)
-MAP_X, MAP_Y, MAP_W = 10.0, 8.0, 150.0
-CBAR_Y, CBAR_W = 122.0, 60.0
-INSET_Y, INSET_W, INSET_GAP = 140.0, 46.0, 8.0
-LEGEND_Y = 186.0
+CANVAS = (170.0, 198.0)
+MAP_X, MAP_Y, MAP_W = 10.0, 10.0, 150.0
+CBAR_Y, CBAR_W = 124.0, 60.0
+INSET_Y, INSET_W, INSET_GAP = 142.0, 46.0, 8.0
+LEGEND_Y = 188.0
 
 P_CMAP, P_VMIN, P_VMAX = "plasma", 0.0, 1.0
 HS_CMAP = "turbo"
@@ -272,9 +272,6 @@ def plot_figure6b(*, p_gt1, seg, hko=None, timestamp="", hs_mean=None,
                frameon=False, fontsize=8.5, handlelength=1.3,
                columnspacing=2.2, borderpad=0.2,
                bbox_to_anchor=(0.5, 1 - LEGEND_Y / CANVAS[1]))
-
-    fig.text(8.0 / CANVAS[0], 1 - 4.0 / CANVAS[1], "b", fontsize=11,
-             fontweight="bold", ha="left", va="center")
 
     target = Path(out) if out else Path("output/overtopping/figure6b.png")
     target.parent.mkdir(parents=True, exist_ok=True)
