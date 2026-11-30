@@ -120,7 +120,7 @@ member of an archived IFS ensemble. See `docs/INFERENCE.md` for the output
 layout, the forcing options, memory and timing.
 
 <p align="center">
-  <img src="docs/figures/sample_hk.webp" alt="10-member ensemble on the Hong Kong mesh" width="92%">
+  <img src="docs/figures/sample/hk_20211013T00.webp" alt="10-member ensemble on the Hong Kong mesh" width="92%">
 </p>
 
 **Hong Kong, 10 members** — `python -m waveflow sample --model hk --timestamps
@@ -130,7 +130,7 @@ written to `runs/hk_20211013T00/samples/` and drawn to
 `runs/hk_20211013T00/figures/hs_20211013T00.png`.
 
 <p align="center">
-  <img src="docs/figures/sample_global.webp" alt="10-member ensemble on the global mesh" width="92%">
+  <img src="docs/figures/sample/global_20220924T00.webp" alt="10-member ensemble on the global mesh" width="92%">
 </p>
 
 **Global, 10 members** — `python -m waveflow sample --model global --timestamps
