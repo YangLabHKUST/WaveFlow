@@ -14,6 +14,20 @@ sample from them**.
 - **Weights** (CC BY 4.0): [10.5281/zenodo.24106732](https://zenodo.org/records/24591387) · [Hugging Face](https://huggingface.co/tikitaka0345/WaveFlow)
 - **Code**: [https://github.com/YangLabHKUST/WaveFlow](https://github.com/YangLabHKUST/WaveFlow) · **Licence**: MIT (code), CC BY 4.0 (weights/data)
 
+![Figure 1](docs/figures/figure1.webp)
+
+**Figure 1 | WaveFlow generates wave and water-level ensembles directly on
+unstructured meshes.** **a**, Inputs and outputs: global 10 m winds and mean
+sea-level pressure condition Hs, period, mean direction and water level on two
+independent unstructured meshes, a global one and a higher-resolution Hong Kong
+one. **b**, Ensemble generation by conditional flow matching: each member is
+integrated from independent Gaussian noise along the linear path
+`x_t = (1-t) x_0 + t x_1` to a sample of `Pr(wave | atmosphere)`. **c**, The
+network architecture: mesh nodes are clustered into patches and embedded as
+wave tokens, so attention costs `O(P^2) + O(N)` instead of `O(N^2)`;
+atmospheric tokens enter the regional model by cross-attention and the global
+model by pre-interpolation and concatenation.
+
 ## Released models
 
 | Checkpoint | Domain | Variables | Nodes | Params | Epoch |
