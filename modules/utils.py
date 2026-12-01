@@ -1,9 +1,6 @@
 import os
 import random
 from datetime import datetime, timedelta
-import numpy as np
-import xarray as xr
-import torch
 import shutil
 
 
@@ -186,87 +183,6 @@ def generate_hourly_timestamps(start_time, end_time):
         current_dt += timedelta(hours=1)
     
     return hourly_timestamps
-
-
-def visualize_wave_tensor(tensor_data, save_path, variable='hs', region=None,
-                          coord_file=None):
-    """
-    Debug utility function to visualize wave data tensor.
-    
-    Args:
-        tensor_data (torch.Tensor or numpy.ndarray): Wave data tensor with shape [num_nodes,] or [num_nodes].
-                                                     Supports PyTorch tensor or numpy array
-        save_path (str): Path to save the visualization figure
-        variable (str): Variable name, default is 'hs'. Options: 'hs', 'tp', 'dm', 'elev'
-        region (tuple, optional): Map extent [min_lon, max_lon, min_lat, max_lat].
-                                 Defaults to HK_REGION if not specified
-        coord_file (str, optional): coordinate file; defaults to
-            ``data/hindcast/hk_coordinates.npy`` in this repository
-    
-    Returns:
-        matplotlib.figure.Figure: Generated figure object
-    
-    Example:
-        >>> # Debug in training code
-        >>> from modules.utils import visualize_wave_tensor
-        >>> visualize_wave_tensor(x1[0], './debug_ground_truth.png')
-        >>> visualize_wave_tensor(x1_pred[0], './debug_prediction.png')
-    """
-    from modules.plot.plot_demo import plot_wave_data
-    
-    # Use default HK_REGION if region is not specified
-    if region is None:
-        region = HK_REGION
-    
-    # Convert tensor to numpy array
-    if isinstance(tensor_data, torch.Tensor):
-        data_np = tensor_data.cpu().detach().numpy()
-    else:
-        data_np = np.array(tensor_data)
-    
-    # Ensure data is 1-dimensional
-    if data_np.ndim != 1:
-        raise ValueError(f"Expected 1D tensor with shape [num_nodes], got shape {data_np.shape}")
-    
-    # Load coordinate data (default: the mesh shipped with the repository)
-    if coord_file is None:
-        coord_file = os.path.join(
-            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-            'data', 'hindcast', 'hk_coordinates.npy')
-    if not os.path.exists(coord_file):
-        raise FileNotFoundError(f"Coordinate file not found: {coord_file}")
-    
-    coords = np.load(coord_file)
-    lats = coords[:, 0]
-    lons = coords[:, 1]
-    
-    # Validate data shape matches coordinates
-    if len(data_np) != len(lats):
-        raise ValueError(
-            f"Data length {len(data_np)} does not match coordinate length {len(lats)}"
-        )
-    
-    # Create xarray Dataset
-    ds = xr.Dataset(
-        data_vars={
-            variable: (("node",), data_np)
-        },
-        coords={
-            "lat": (("node",), lats),
-            "lon": (("node",), lons),
-            "time": np.datetime64('2000-01-01T00:00:00')  # Use dummy timestamp
-        }
-    )
-    
-    # Call plot_wave_data for visualization
-    fig = plot_wave_data(
-        ds,
-        variable=variable,
-        region=region,
-        save_path=save_path
-    )
-    
-    return fig
 
 
 def backup_python_scripts(work_dir, project_root=None):
