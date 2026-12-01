@@ -3,8 +3,6 @@
 # cannot use conda:
 #   pip install -r requirements-pip.txt
 # The PyTorch CUDA wheels live on their own index, declared below.
-# `eccodes` needs the system library first (there is no manylinux wheel):
-#   conda install -c conda-forge eccodes    # or: apt-get install libeccodes-dev
 --extra-index-url https://download.pytorch.org/whl/cu128
 
 numpy==2.4.0
@@ -30,7 +28,8 @@ fonttools==4.61.1
 zarr==3.1.5
 gcsfs==2026.1.0
 h5netcdf==1.8.0
-eccodes==2.50.0      # GRIB decoding for `waveflow forecast`; needs libeccodes
+eccodes==2.50.0      # GRIB decoding for `waveflow forecast` (ships eccodeslib)
 torch==2.9.1+cu128
 torchvision==0.24.1+cu128
+timm==1.0.31          # Mlp used by the node-level Transformer blocks
 tensorboard==2.20.0   # training only

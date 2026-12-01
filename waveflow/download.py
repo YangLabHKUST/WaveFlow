@@ -71,7 +71,7 @@ def download(url: str, dest: Path, sha256: str = "", size: int = 0):
     req = urllib.request.Request(url, headers=headers)
     print(f"downloading {url}\n  -> {dest} (resume at {_fmt(pos)})")
     t0 = time.time()
-    with urllib.request.urlopen(req) as resp:
+    with urllib.request.urlopen(req, timeout=60) as resp:
         total = resp.headers.get("Content-Length")
         total = int(total) + pos if total else int(size or 0)
         mode = "ab" if pos and resp.status == 206 else "wb"

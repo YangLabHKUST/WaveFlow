@@ -55,7 +55,8 @@ def _coords(shape_nodes: int, repo: Path) -> tuple[np.ndarray, str]:
     entry = DOMAINS.get(shape_nodes)
     if entry is None:
         raise SystemExit(
-            f"unexpected node count {shape_nodes}; pass --coords to plot a custom mesh")
+            f"unexpected node count {shape_nodes}; the released meshes have "
+            f"{sorted(DOMAINS)} nodes")
     domain, rel = entry
     path = repo / rel
     if not path.exists():

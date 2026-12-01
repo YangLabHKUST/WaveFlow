@@ -12,7 +12,7 @@ megabytes, and because the demo runs without `setup`.
 | `hk_overtopping_basemap.webp` | Fig. 6b basemap: LandsD orthophoto (HK GeoData Store), downsampled to 2,200 px, alpha 0.85 inside HKSAR, transparent outside. |
 | `hk_overtopping_inset_b{1,2,3}.webp` | Street-scale crops for the three insets (Aberdeen, Tai Po, Tseung Kwan O). |
 | `hk_overtopping_basemap.json` | Extents of the main map and the three insets, plus attribution. |
-| `hk_coordinates.npy` | `(7788, 2)` float32 `(lat, lon)` of the Hong Kong mesh, identical to `data/hindcast/hk_coordinates.npy` restored by `setup`. |
+| `hk_coordinates.npy` | `(7788, 2)` float32 `(lat, lon)` of the Hong Kong mesh; the values match `data/hindcast/hk_coordinates.npy` restored by `setup` (that file is float64, same node order, max difference 4e-6). |
 
 The engineered-segment order of the per-segment arrays follows the paper's
 analysis product, which is why the released code reproduces the manuscript's

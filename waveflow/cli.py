@@ -93,12 +93,18 @@ def make_stubs(model: str, timestamps, out_dir: Path, dry_run: bool) -> None:
 
 
 def ensure_era5(spec: dict, timestamps, era5_dir: Path | None, dry_run: bool):
-    """Return the ``data.era5_dir`` override value, fetching from WB2 if needed."""
+    """Return the ``data.era5_dir`` override value, fetching from WB2 if needed.
+
+    A user-supplied ``--era5-dir`` is used as-is: WeatherBench2 is only contacted
+    for the default cache directory, so local forcing (including dates past the
+    WB2 archive, 2023-01-10) never triggers a download.
+    """
     from .wb2_era5 import default_out_dir, ensure_wb2_era5
 
-    if era5_dir is None:
+    fetch = era5_dir is None
+    if fetch:
         era5_dir = default_out_dir(spec["era5_region"])
-    if not dry_run:
+    if fetch and not dry_run:
         ensure_wb2_era5(timestamps, region=spec["era5_region"],
                         out_dir=era5_dir, frames=spec["era5_frames"])
     return os.path.relpath(era5_dir, REPO)
@@ -182,6 +188,10 @@ def cmd_sample(args) -> int:
         f"sampling.steps={args.steps}",
         f"work_dir.path={workdir}",
     ]
+    if args.max_year is not None:
+        # The release configs cap the train split at 2018; real-time or
+        # out-of-split cases need both --split train and a matching cap.
+        overrides.append(f"data.train_max_year={int(args.max_year)}")
 
     if args.ens_members:
         if not (args.ens_init and args.ens_lead):
@@ -484,7 +494,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub = ap.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("setup", help="download the released checkpoints")
-    p.add_argument("--weights", action="store_true", help="(default) weights + assets")
+    p.add_argument("--weights", action="store_true", default=True,
+                   help="download checkpoints + assets (always on, kept for "
+                        "compatibility with the documented command)")
     p.add_argument("--check-env", action="store_true", help="report packages first")
     p.set_defaults(func=cmd_setup)
 
@@ -499,7 +511,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--steps", type=int, default=50, help="ODE steps")
     p.add_argument("--batch-size", type=int, default=0,
                    help="override sampling.batch_size")
-    p.add_argument("--split", default="test")
+    p.add_argument("--split", default="test",
+                   help="dataset split: test (2021-2022), train, or val")
+    p.add_argument("--max-year", type=int, default=None,
+                   help="cap the train split at this year, for cases after 2022")
     p.add_argument("--out", default=None, help="output run directory")
     p.add_argument("--era5-dir", default=None,
                    help="local NetCDF directory instead of WeatherBench2")
@@ -555,8 +570,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="timestamp of the map (default: territory-mean peak)")
     p.add_argument("--out", default=None,
                    help="output directory (default output/overtopping)")
-    p.add_argument("--no-plot", dest="plot", action="store_false",
-                   help="write the index only, skip the figure")
+    p.add_argument("--plot", action=argparse.BooleanOptionalAction, default=True,
+                   help="draw the Fig. 6b-style map (default); "
+                        "--no-plot writes the index only")
     p.add_argument("--dpi", type=int, default=300)
     p.set_defaults(func=cmd_overtopping, plot=True)
     return ap

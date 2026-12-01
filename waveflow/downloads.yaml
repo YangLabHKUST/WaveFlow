@@ -1,16 +1,21 @@
+# Released checkpoints and model assets.
+#
+# URLs are pinned to a Hugging Face commit (127ebbe47a23b9df35c527a5bff68835f81ba270)
+# so the bytes behind a release can never change under us. When publishing a new
+# release, bump that commit in all three URLs together with the SHA256 values.
 weights:
   files:
     hk_4var:
       name: waveflow-hk-4var-ep50.pt
-      url: https://huggingface.co/tikitaka0345/WaveFlow/resolve/main/weights/waveflow-hk-4var-ep50.pt
+      url: https://huggingface.co/tikitaka0345/WaveFlow/resolve/127ebbe47a23b9df35c527a5bff68835f81ba270/weights/waveflow-hk-4var-ep50.pt
       sha256: 63bd1a4041b777016c9878bf51e2e4fa8c7ba553fa6adeb8375e12077d393239
       size_bytes: 183111435
     global_4var:
       name: waveflow-global-4var-ep200.pt
-      url: https://huggingface.co/tikitaka0345/WaveFlow/resolve/main/weights/waveflow-global-4var-ep200.pt
+      url: https://huggingface.co/tikitaka0345/WaveFlow/resolve/127ebbe47a23b9df35c527a5bff68835f81ba270/weights/waveflow-global-4var-ep200.pt
       sha256: cbcf0858743b5774102711f505dc4bd6e5a879fc3e098ec8247dc0bb23234b5a
       size_bytes: 3883321617
   assets:
-    url: https://huggingface.co/tikitaka0345/WaveFlow/resolve/main/assets.tar.gz
+    url: https://huggingface.co/tikitaka0345/WaveFlow/resolve/127ebbe47a23b9df35c527a5bff68835f81ba270/assets.tar.gz
     sha256: 4e82d28eb77415f951aeeb7a47f10e35f3d929eea47cd7a65fc551dad6d34b16
     size_bytes: 22070652

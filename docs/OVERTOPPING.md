@@ -12,9 +12,10 @@ L/s/m; 1 L/s/m is the threshold above which pedestrians and buildings are
 exposed. `OI` is the fraction of ensemble members that exceed it.
 
 ```bash
-python -m waveflow overtopping --demo --plot      # paper's Fig. 6b product
-python -m waveflow overtopping --run runs/hk_20250924T03 --plot
+python -m waveflow overtopping --demo             # paper's Fig. 6b product
+python -m waveflow overtopping --run runs/hk_20211013T00
 python -m waveflow overtopping --samples-dir runs/forecast_20261127T18/lead_024h/samples
+python -m waveflow overtopping --demo --no-plot   # index only, no figure
 ```
 
 Outputs go to `output/overtopping/` (override with `--out`):

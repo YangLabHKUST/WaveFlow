@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this code or weights, please cite the paper and the Zenodo record below."
-title: "WaveFlow v2.1.0"
-version: "2.1.0"
+title: "WaveFlow"
+version: "1.0.1"
 date-released: "2026-11-30"
 license: "MIT"
 repository-code: "https://github.com/YangLabHKUST/WaveFlow"
@@ -9,8 +9,10 @@ url: "https://github.com/YangLabHKUST/WaveFlow"
 abstract: >-
   WaveFlow is a conditional flow-matching model for probabilistic ocean-wave
   and water-level prediction on unstructured meshes. This release contains the
-  model and training/sampling code, the three final checkpoints, the exact
-  configs, and the scripts used for the paper figures.
+  inference code, the two final checkpoints (Hong Kong and global), the exact
+  release configs, the Hong Kong overtopping product, and the assets needed to
+  reproduce the published sampling figures. Training data are not
+  redistributed.
 authors:
   - name: "WaveFlow authors"
 references:
@@ -18,5 +20,6 @@ references:
     title: "WaveFlow enables high-resolution prediction of ocean waves and water levels for coastal hazard warning"
     notes: "Manuscript; DOI to be added."
   - type: dataset
-    title: "WaveFlow v2.0.0 trained weights"
-    doi: "10.5281/zenodo.24106732"
+    title: "WaveFlow v1.0.1 trained weights (metadata and checksums)"
+    doi: "10.5281/zenodo.24591387"
+    notes: "Version DOI; the concept DOI 10.5281/zenodo.24106732 resolves to the latest version."

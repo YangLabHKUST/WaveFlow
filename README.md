@@ -85,9 +85,10 @@ you. The state dict also carries the mesh buffers (`patch_centroids`,
 `local_coords_template`, `mask_template`, `cluster_labels`), so a checkpoint is
 self-describing once `setup` has restored `data/`.
 
-Sampling needs no optimizer state: the Hong Kong model peaks at ≈ 6 GB, the
-global model at ≈ 11 GB with `batch_size=2`. The ≈ 80 GB figure sometimes
-quoted for the global mesh is the training budget.
+Sampling needs no optimizer state: the Hong Kong model peaks at ≈ 2 GB, the
+global model at ≈ 10 GB with `batch_size=2` (measured with `bf16` on one
+83 GiB card). The ≈ 80 GB figure sometimes quoted for the global mesh is the
+training budget.
 
 ## Install
 
@@ -104,8 +105,9 @@ clusters, normalization statistics, ocean boundary) into `data/`.
 
 `pip` users can install from `requirements-pip.txt` instead: the PyTorch CUDA
 index is declared inside the file, and `eccodes` (only needed by
-`waveflow forecast`) requires the system library first —
-`conda install -c conda-forge eccodes` or `apt-get install libeccodes-dev`.
+`waveflow forecast`) ships its binary payload through `eccodeslib`, so no
+system library is required. With conda, the bindings come from
+`python-eccodes`, which `environment.yml` already pins.
 
 ## Sample
 
@@ -118,9 +120,13 @@ python -m waveflow sample --model global --timestamps 20220924T00 --members 10 -
 ```
 
 The atmospheric forcing comes from WeatherBench2 on demand (public, anonymous
-access); `--era5-dir` points the loader at your own NetCDF frames instead.
-`--ens-members` emulates a forecast by forcing each member with a different
-member of an archived IFS ensemble. See `docs/INFERENCE.md` for the flags, the
+access); `--era5-dir` points the loader at your own NetCDF frames instead (it
+never contacts WeatherBench2). The public WB2 archive ends on 2023-01-10, so
+cases after that date need `--era5-dir`, or the real-time `forecast` path; for
+dates outside the 2021-2022 test split also pass `--split train --max-year
+<YYYY>`. `--ens-members` emulates a forecast by forcing each member with a
+different member of an archived IFS ensemble. See `docs/INFERENCE.md` for the
+flags, the
 forcing options and the output layout.
 
 <p align="center">
@@ -178,8 +184,8 @@ model mesh, with Natural Earth coastlines; `--var` picks `hs`, `tp`, `dm` or
 ## Overtopping (Hong Kong coast)
 
 ```bash
-python -m waveflow overtopping --demo --plot          # paper's Fig. 6b, no GPU
-python -m waveflow overtopping --run runs/hk_20250924T03 --plot
+python -m waveflow overtopping --demo                  # paper's Fig. 6b, no GPU
+python -m waveflow overtopping --run runs/hk_20211013T00
 ```
 
 `overtopping` maps an ensemble of Hs, Tp, Dm and water level onto the 7,239
@@ -198,7 +204,7 @@ provenance and the limitations.
 </p>
 
 **Reproduction of the manuscript's Fig. 6b** — `python -m waveflow overtopping
---demo --plot` on the Ragasa 2025 ensemble: overtopping index per coastline
+--demo` on the Ragasa 2025 ensemble: overtopping index per coastline
 segment at the territorial peak (2025-09-24 03 UTC), the 100-member
 ensemble-mean Hs on the 7,788-node mesh, the HKO flooding reports and tide
 gauges, and three street-scale insets. The same code path recomputes the index
@@ -218,9 +224,10 @@ Earth is the fallback if the asset is absent.
 
 ## Citing
 
-See [`CITATION.cff`](CITATION.cff). The weights carry their own DOI
-([10.5281/zenodo.24106732](https://zenodo.org/records/24591387)); the concept DOI always resolves to the
-latest version.
+See [`CITATION.cff`](CITATION.cff). The weights have a version DOI
+([10.5281/zenodo.24591387](https://zenodo.org/records/24591387)) and a concept
+DOI ([10.5281/zenodo.24106732](https://doi.org/10.5281/zenodo.24106732)), which
+always resolves to the latest version.
 
 ---
 

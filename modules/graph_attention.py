@@ -2,7 +2,6 @@ import torch
 import torch.nn as nn
 import numpy as np
 import math
-from timm.models.vision_transformer import Attention, Mlp
 import torch.nn.functional as F
 
 # Helper Functions

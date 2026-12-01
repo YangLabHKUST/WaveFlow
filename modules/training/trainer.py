@@ -77,8 +77,13 @@ class TrainerSampler(TrainerConfigMixin, TrainerEnvMixin, TrainerSavingMixin,
         # Setup DDP environment and device
         self._setup_ddp()
         
-        # Set random seed for reproducibility
-        set_seed(self.seed)
+        # Set random seed for reproducibility. Sampling runs are not bitwise
+        # reproducible by default (cuDNN autotuning); set `sampling.deterministic:
+        # true` to trade speed for run-to-run identical samples.
+        deterministic = bool(
+            self.config.get('sampling' if self.mode == 'sample' else 'training', {})
+            .get('deterministic', False))
+        set_seed(self.seed, deterministic=deterministic)
 
         # Create work directory and setup logging (only on rank 0)
         if self.global_rank == 0:

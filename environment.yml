@@ -13,11 +13,11 @@ dependencies:
   - pyproj=3.7.2
   - rasterio=1.5.1
   - affine=3.0.1
-  - netcdf4=1.7.3
+  - netcdf4
   - h5py=3.15.1
   - pyarrow=24.0.0
   - pillow=12.0.0
-  - pymupdf=1.28.2
+  - pymupdf=1.28.0
   - pyyaml=6.0.3
   - tqdm=4.67.1
   - requests=2.32.5
@@ -26,8 +26,9 @@ dependencies:
   - zarr=3.1.5
   - gcsfs=2026.1.0
   - h5netcdf=1.8.0
-  # GRIB decoding for the real-time IFS ENS forecast (waveflow forecast)
-  - eccodes=2.50.0
+  # GRIB decoding for the real-time IFS ENS forecast (waveflow forecast).
+  # `python-eccodes` is the Python binding; the C library `eccodes` comes with it.
+  - python-eccodes=2.50.0
   - pip
   - pip:
       # The CUDA build is required for exact inference; replace cu128 with
@@ -35,5 +36,8 @@ dependencies:
       - --extra-index-url https://download.pytorch.org/whl/cu128
       - torch==2.9.1+cu128
       - torchvision==0.24.1+cu128
+      # Mlp used by the node-level Transformer blocks; pip so that it reuses the
+      # CUDA torch above instead of pulling conda's separate pytorch build.
+      - timm==1.0.31
       # training only (sampling imports it lazily)
       - tensorboard==2.20.0

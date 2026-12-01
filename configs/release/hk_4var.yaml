@@ -77,6 +77,8 @@ sampling:
   resume_sample_path: null
   use_ema_for_sampling: false
   atm_source: era5
+  # bitwise-reproducible samples (slower): flip to true
+  deterministic: false
   ens_lead_time: 72
   ens_dir: ./data/ifs/ens
 checkpoint:
