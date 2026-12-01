@@ -193,13 +193,6 @@ class TrainerEnvMixin:
         Load node coordinates from the specified npy file.
         Also load cluster information if use_patches is enabled.
         """
-        # Grid model needs node coordinates for sampling (num_nodes calculation)
-        # and post-processing interpolation reference
-        if self.region == 'hk_grid':
-            self.coords = np.load(self.coord_file_path)
-            if self.global_rank == 0:
-                self.logger.info(f"Grid model: loaded {self.coords.shape[0]} node coordinates for sampling reference")
-            return
         self.coords = np.load(self.coord_file_path)
         
         # Load cluster information if patch mode is enabled

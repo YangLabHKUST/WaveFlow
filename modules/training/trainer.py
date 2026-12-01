@@ -213,15 +213,8 @@ class TrainerSampler(TrainerConfigMixin, TrainerEnvMixin, TrainerSavingMixin,
                 
                 # Prepare ERA5 data based on fusion type
                 condition_kwargs = {}
-                # Land mask for grid model (True = valid ocean pixel)
-                if 'valid_mask' in batch_data:
-                    condition_kwargs['mask'] = batch_data['valid_mask'].to(self.device, non_blocking=True)
                 if self.conditional_generation:
-                    if self.region == 'global_grid':
-                        # Global grid: model does pixel-level concat internally
-                        era5_data = batch_data['era5'].to(self.device, non_blocking=True)
-                        condition_kwargs['era5_data'] = era5_data
-                    elif self.multimodal_fusion_type == 'direct_concat':
+                    if self.multimodal_fusion_type == 'direct_concat':
                         # Direct concat: use ERA5 data interpolated to wave nodes
                         era5_on_nodes = batch_data['era5_on_nodes'].to(self.device, non_blocking=True)
                         condition_kwargs['era5_on_nodes'] = era5_on_nodes

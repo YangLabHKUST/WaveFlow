@@ -56,73 +56,7 @@ class TrainerModelMixin:
         - If use_patches=False: Uses GraphTransformer_Base with node coordinates
         - If use_patches=True: Uses PatchedGraphTransformer_Base with patch centroids
         """
-        if self.region == 'global_grid':
-            # ViT on global 0.25° regular grid
-            from modules.vit_global_wave import (
-                ViTGlobalWave_Giant, ViTGlobalWave_Huge, ViTGlobalWave_Large,
-                ViTGlobalWave_Base,
-            )
-
-            vit_map = {
-                'vit_giant': ViTGlobalWave_Giant,
-                'vit_huge': ViTGlobalWave_Huge,
-                'vit_large': ViTGlobalWave_Large,
-                'vit_base': ViTGlobalWave_Base,
-            }
-            vit_fn = vit_map.get(self.model_type, ViTGlobalWave_Huge)
-            img_size = tuple(self.grid_shape) if self.grid_shape else (720, 1440)
-            patch_size = int(self.config['model'].get('patch_size', 16))
-
-            self.model = vit_fn(
-                img_size=img_size,
-                patch_size=patch_size,
-                in_channels=self.in_channels,
-                out_channels=self.out_channels,
-                era5_num_frames=self.era5_num_frames,
-                qk_norm=self.qk_norm,
-                use_layer_scale=self.use_layer_scale,
-                layer_scale_init=self.layer_scale_init,
-                use_extreme_conditioning=bool(self.config['model'].get('use_extreme_conditioning', False)),
-                extreme_feats_dim=int(self.config['model'].get('extreme_feats_dim', 6)),
-            )
-
-            if self.global_rank == 0:
-                n_patches = ((img_size[0] + patch_size - 1) // patch_size) * ((img_size[1] + patch_size - 1) // patch_size)
-                self.logger.info(f"Initialized ViTGlobalWave_{self.model_type} on {img_size} grid")
-                self.logger.info(f"  - Patch size {patch_size} → {n_patches} patches")
-                self.logger.info(f"  - Total params: {sum(p.numel() for p in self.model.parameters()):,}")
-        elif self.region == 'hk_grid':
-            # ViT on regular grid
-            from modules.vit_wave import ViTWave_Base, ViTWave_Small, ViTWave_Large
-
-            vit_map = {
-                'vit_small': ViTWave_Small,
-                'vit_base': ViTWave_Base,
-                'vit_large': ViTWave_Large,
-            }
-            vit_fn = vit_map.get(self.model_type, ViTWave_Base)
-            img_size = tuple(self.grid_shape) if self.grid_shape else (75, 107)
-            patch_size = int(self.config['model'].get('patch_size', 4))
-
-            self.model = vit_fn(
-                img_size=img_size,
-                patch_size=patch_size,
-                in_channels=self.in_channels,
-                out_channels=self.out_channels,
-                era5_num_frames=self.era5_num_frames,
-                era5_encoder_type=self.era5_encoder_type,
-                qk_norm=self.qk_norm,
-                use_layer_scale=self.use_layer_scale,
-                use_tod_conditioning=self.use_tod_conditioning,
-                tod_injection=self.tod_injection,
-            )
-
-            if self.global_rank == 0:
-                n_patches = ((img_size[0] + patch_size - 1) // patch_size) * ((img_size[1] + patch_size - 1) // patch_size)
-                self.logger.info(f"Initialized ViTWave_{self.model_type} on {img_size} grid")
-                self.logger.info(f"  - Patch size {patch_size} → {n_patches} patches")
-                self.logger.info(f"  - Total params: {sum(p.numel() for p in self.model.parameters()):,}")
-        elif self.use_patches:
+        if self.use_patches:
             # For patch mode, we need patch centroids, local_coords_template, and mask_template
             if not hasattr(self, 'patch_centroids'):
                 raise ValueError(
@@ -460,68 +394,35 @@ class TrainerModelMixin:
         # ENS/GenCast source only applies during sampling, training always uses ERA5
         atm_source = self.atm_source if self.mode == 'sample' else 'era5'
 
-        if self.region == 'global_grid':
-            # Global 0.25° regular grid dataset
-            from modules.datasets.global_grid_wave_dataset import GlobalGridWaveDataset, collate_global_grid_samples
-            self.dataset = GlobalGridWaveDataset(
-                wave_dir=self.data_dir,
-                era5_dir=self.era5_dir,
-                stats_file=self.stats_file,
-                era5_stats_file=self.era5_stats_file,
-                land_mask_file=self.land_mask_file,
-                split=split,
-                num_era5_frames=self.era5_num_frames,
-                grid_shape=tuple(self.grid_shape),
-                file_format=self.config['data'].get('file_format', 'npy'),
-                era5_file_format=self.config['data'].get('era5_file_format'),
-            )
-            self._collate_fn = collate_global_grid_samples
-        elif self.region == 'hk_grid':
-            # Grid dataset (regular grid, preinterpolated .npy files)
-            from modules.datasets.grid_wave_dataset import GridWaveDataset, collate_grid_samples
-            self.dataset = GridWaveDataset(
-                grid_dir=self.data_dir,
-                era5_dir=self.era5_dir,
-                stats_file=self.stats_file,
-                era5_stats_file=self.era5_stats_file,
-                variables=self.variables,
-                split=split,
-                load_era5=self.conditional_generation,
-                era5_region=self.era5_region,
-                num_era5_frames=self.era5_num_frames,
-                era5_file_format=self.era5_file_format,
-            )
-            self._collate_fn = collate_grid_samples
-        else:
-            self.dataset = WaveDataset(
-                data_dir=self.data_dir,
-                era5_dir=self.era5_dir,
-                variables=self.variables,
-                load_era5=self.conditional_generation,
-                split=split,
-                transform=transform,
-                era5_region=self.era5_region,
-                num_era5_frames=self.era5_num_frames,
-                region=self.region,
-                file_format=self.file_format,
-                train_max_year=self.config['data'].get('train_max_year'),
-                era5_file_format=self.era5_file_format,
-                coord_file_path=self.coord_file_path if interpolate_era5_to_nodes else None,
-                interpolate_era5_to_nodes=interpolate_era5_to_nodes,
-                use_preinterpolated_era5=self.use_preinterpolated_era5,
-                atm_source=atm_source,
-                ens_lead_time=self.ens_lead_time,
-                ens_dir=self.ens_dir,
-                gencast_dir=self.gencast_dir,
-                ens_init=self.ens_init,
-                atm_members=((self.atm_members or self.ensemble_size)
-                             if (self.member_forced and self.mode == 'sample') else 1),
-                use_mmap=self.use_mmap,
-                oversample_alpha=self.config['dataset'].get('oversample_alpha', 0.0),
-                oversample_tau=self.config['dataset'].get('oversample_tau', 3.0),
-                oversample_weights_file=self.config['dataset'].get(
-                    'oversample_weights_file', './data/hindcast/train_ts_max_hs.npz'),
-            )
+        self.dataset = WaveDataset(
+            data_dir=self.data_dir,
+            era5_dir=self.era5_dir,
+            variables=self.variables,
+            load_era5=self.conditional_generation,
+            split=split,
+            transform=transform,
+            era5_region=self.era5_region,
+            num_era5_frames=self.era5_num_frames,
+            region=self.region,
+            file_format=self.file_format,
+            train_max_year=self.config['data'].get('train_max_year'),
+            era5_file_format=self.era5_file_format,
+            coord_file_path=self.coord_file_path if interpolate_era5_to_nodes else None,
+            interpolate_era5_to_nodes=interpolate_era5_to_nodes,
+            use_preinterpolated_era5=self.use_preinterpolated_era5,
+            atm_source=atm_source,
+            ens_lead_time=self.ens_lead_time,
+            ens_dir=self.ens_dir,
+            gencast_dir=self.gencast_dir,
+            ens_init=self.ens_init,
+            atm_members=((self.atm_members or self.ensemble_size)
+                         if (self.member_forced and self.mode == 'sample') else 1),
+            use_mmap=self.use_mmap,
+            oversample_alpha=self.config['dataset'].get('oversample_alpha', 0.0),
+            oversample_tau=self.config['dataset'].get('oversample_tau', 3.0),
+            oversample_weights_file=self.config['dataset'].get(
+                'oversample_weights_file', './data/hindcast/train_ts_max_hs.npz'),
+        )
         
         # If in sampling mode, create a subset based on test_subset_ratio
         if self.mode == 'sample' and self.test_subset_ratio < 1.0:
@@ -533,18 +434,7 @@ class TrainerModelMixin:
             # Randomly sample subset_size samples from the dataset
             np.random.seed(42)  # Set seed for reproducibility
             random_indices = np.random.choice(total_samples, subset_size, replace=False)
-            random_indices = sorted(random_indices)  # Sort for better file access patterns
-            # The mesh dataset indexes through `file_list`, the regular-grid
-            # dataset (region='hk_grid'/'global_grid') through `_samples`.
-            if hasattr(self.dataset, 'file_list'):
-                self.dataset.file_list = [self.dataset.file_list[i] for i in random_indices]
-            elif hasattr(self.dataset, '_samples'):
-                self.dataset._samples = [self.dataset._samples[i] for i in random_indices]
-            else:
-                raise AttributeError(
-                    f"{type(self.dataset).__name__} has neither 'file_list' nor "
-                    "'_samples'; cannot apply sampling.test_subset_ratio < 1"
-                )
+            self.dataset.file_list = [self.dataset.file_list[i] for i in random_indices]
             
             if self.global_rank == 0:
                 self.logger.info(f"Randomly sampled {subset_size} samples from {split} set (ratio: {self.test_subset_ratio:.2%})")

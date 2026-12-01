@@ -148,9 +148,6 @@ class TrainerConfigMixin:
         self.pin_memory = config['dataset']['pin_memory']
         self.use_patches = config['dataset'].get('use_patches', False)
         self.prefetch_factor = int(config['dataset'].get('prefetch_factor', 4))
-        # Grid-specific (region='hk_grid')
-        self.grid_shape = config['data'].get('grid_shape', None)
-        self.land_mask_file = config['data'].get('land_mask_file', None)
         self.persistent_workers = config['dataset'].get('persistent_workers', True)
         self.use_mmap = config['dataset'].get('use_mmap', True)
 
