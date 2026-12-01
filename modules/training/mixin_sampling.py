@@ -34,14 +34,6 @@ from modules.ema import EMA
 from modules.config import load_config, apply_overrides
 import copy
 
-# torch.compile stability
-# Prevent aggressive recompilation: raise the cache limit so inductor keeps
-# more FX graphs cached, and use 'high' matmul precision to avoid retuning.
-torch._dynamo.config.cache_size_limit = 256
-torch.set_float32_matmul_precision('high')
-
-
-
 
 class TrainerSamplingMixin:
     def _load_member_conditions(self, needed_meta):
@@ -119,13 +111,11 @@ class TrainerSamplingMixin:
         if self.save_trajectory_times:
             os.makedirs(self.trajectory_save_dir, exist_ok=True)
         
-        # Use ThreadPoolExecutor for asynchronous saving
         with ThreadPoolExecutor(max_workers=2) as executor:
             pending_futures = []
             
             for batch_idx, batch_data in enumerate(self.dataloader):
                 try:
-                    # Get ERA5 data and timestamps based on fusion type
                     if 'timestamp' not in batch_data:
                         raise KeyError(f"[Rank {self.global_rank}] 'timestamp' not found in batch_data. Available keys: {list(batch_data.keys())}")
                     
@@ -153,7 +143,6 @@ class TrainerSamplingMixin:
                     if self.global_rank == 0 and batch_idx % 10 == 0:
                         self.logger.info(f"[Rank {self.global_rank}] Processing batch {batch_idx}, size: {current_batch_size}, timestamps: {batch_timestamps[:3]}...")
 
-                    # Check which samples are missing
                     needed_indices = []
                     needed_meta = []
                     existing_count = 0
@@ -220,7 +209,6 @@ class TrainerSamplingMixin:
                         era5_data_subset = (era5_data_subset + \
                             torch.randn_like(era5_data_subset) * self.condition_noise).clamp(-1.0, 1.0)
                     
-                    # Prepare condition kwargs based on fusion type
                     condition_kwargs = {}
                     if self.multimodal_fusion_type == 'direct_concat':
                         condition_kwargs['era5_on_nodes'] = era5_data_subset
@@ -279,7 +267,6 @@ class TrainerSamplingMixin:
                     else:
                         batch_samples, batch_trajectory = sample_result, None
                     
-                    # Validate generated samples
                     if batch_samples is None:
                         raise ValueError(f"[Rank {self.global_rank}] fd.sample returned None for batch {batch_idx}")
                     
@@ -312,7 +299,6 @@ class TrainerSamplingMixin:
                     pending_futures.append(future)
                     total_batches_processed += 1
                     
-                    # Log progress
                     if (batch_idx + 1) % 10 == 0 or (batch_idx + 1) == samples_per_gpu:
                         if self.global_rank == 0:
                             self.logger.info(
@@ -338,7 +324,6 @@ class TrainerSamplingMixin:
                         f"[Rank {self.global_rank}] Error processing batch {batch_idx}: {e}")
                     raise
             
-            # Wait for all save tasks to complete
             if self.global_rank == 0:
                 self.logger.info(f"[Rank {self.global_rank}] Waiting for {len(pending_futures)} pending save tasks to complete...")
             
@@ -402,7 +387,6 @@ class TrainerSamplingMixin:
         
         for batch_idx in range(num_batches):
             try:
-                # Calculate batch size for this iteration
                 current_batch_size = min(batch_size, my_samples - batch_idx * batch_size)
                 
                 if current_batch_size <= 0:
@@ -427,7 +411,6 @@ class TrainerSamplingMixin:
                     failed_batches.append((batch_idx, str(e)))
                     continue
                 
-                # Validate generated samples
                 if batch_samples is None:
                     self.logger.error(f"[Rank {self.global_rank}] fd.sample returned None for batch {batch_idx}")
                     failed_batches.append((batch_idx, "fd.sample returned None"))
@@ -443,7 +426,6 @@ class TrainerSamplingMixin:
                     failed_batches.append((batch_idx, "Empty tensor returned"))
                     continue
                 
-                # Check for NaN/Inf in generated samples
                 if torch.isnan(batch_samples).any():
                     nan_count = torch.isnan(batch_samples).sum().item()
                     self.logger.warning(f"[Rank {self.global_rank}] Batch {batch_idx} contains {nan_count} NaN values in generated samples!")
@@ -452,7 +434,6 @@ class TrainerSamplingMixin:
                     inf_count = torch.isinf(batch_samples).sum().item()
                     self.logger.warning(f"[Rank {self.global_rank}] Batch {batch_idx} contains {inf_count} Inf values in generated samples!")
                 
-                # Save samples using the encapsulated method
                 try:
                     saved_count = self._save_samples_batch(
                         batch_samples, batch_idx, batch_size, start_idx
@@ -468,7 +449,6 @@ class TrainerSamplingMixin:
                     failed_batches.append((batch_idx, str(e)))
                     continue
                 
-                # Log progress
                 if (batch_idx + 1) % 10 == 0 or (batch_idx + 1) == num_batches:
                     if self.global_rank == 0:
                         self.logger.info(
@@ -482,7 +462,6 @@ class TrainerSamplingMixin:
                 failed_batches.append((batch_idx, str(e)))
                 continue
         
-        # Log summary
         if self.global_rank == 0:
             self.logger.info(
                 f"[Rank {self.global_rank}] Unconditional sampling completed: "
@@ -502,7 +481,6 @@ class TrainerSamplingMixin:
         """
         batch_size = self.sampling_batch_size
         
-        # Validate configuration
         if self.coords is None:
             raise ValueError(f"[Rank {self.global_rank}] coords is None! Cannot determine num_nodes.")
         
@@ -513,7 +491,6 @@ class TrainerSamplingMixin:
         if self.global_rank == 0:
             self.logger.info(f"[Rank {self.global_rank}] Sampling configuration validated: num_nodes={num_nodes}")
         
-        # Determine total samples based on conditional vs unconditional generation
         if self.conditional_generation:
             # Conditional: total samples = size of test dataset
             total_samples = len(self.dataset)
@@ -568,7 +545,6 @@ class TrainerSamplingMixin:
             self.logger.info(f"Save directory: {self.sample_save_dir}")
             self.logger.info(f"{'='*60}")
         
-        # Move finished samples from previous run if specified
         if self.global_rank == 0 and self.resume_sample_path:
             if os.path.exists(self.resume_sample_path):
                 self.logger.info(f"Moving entire directory from {self.resume_sample_path} to {self.sample_save_dir}...")
@@ -592,7 +568,6 @@ class TrainerSamplingMixin:
         except Exception as e:
             raise RuntimeError(f"[Rank {self.global_rank}] Failed to create save directory {self.sample_save_dir}: {e}") from e
         
-        # Wait for all GPUs to finish creating directory and copying
         dist.barrier()
         
         # Generate samples

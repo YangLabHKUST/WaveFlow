@@ -34,14 +34,6 @@ from modules.ema import EMA
 from modules.config import load_config, apply_overrides
 import copy
 
-# torch.compile stability
-# Prevent aggressive recompilation: raise the cache limit so inductor keeps
-# more FX graphs cached, and use 'high' matmul precision to avoid retuning.
-torch._dynamo.config.cache_size_limit = 256
-torch.set_float32_matmul_precision('high')
-
-
-
 
 class TrainerConfigMixin:
     def _extract_config_parameters(self, config):
@@ -81,11 +73,9 @@ class TrainerConfigMixin:
             else:
                 num_gpus = 1
             
-            # Calculate effective learning rate
             global_batch_size = self.batch_size * num_gpus
             self.learning_rate = base_learning_rate * (global_batch_size / base_batch_size)
             
-            # Store learning rate calculation info for later logging
             self._lr_calculation_info = {
                 'mode': 'relative',
                 'base_learning_rate': base_learning_rate,

@@ -104,7 +104,6 @@ class CoordinateEmbedder(nn.Module):
         return: (N_nodes, hidden_size)
         """
         if self.use_learnable:
-            # Return learnable positional embeddings
             # coords is ignored in this mode
             return self.pos_embed
         elif self.use_spherical:
@@ -283,7 +282,6 @@ class ERA5Encoder(nn.Module):
         BT, C_out, H_out, W_out = feat_map.shape
         feat_seq = feat_map.flatten(2).transpose(1, 2)
         
-        # Add temporal embedding
         feat_seq = feat_seq.reshape(B, T, -1, C_out) # (B, T, L, C_out)
         if hasattr(self, 'temporal_embed'):
             # self.temporal_embed: (1, T, 1, C_out)
@@ -316,7 +314,6 @@ class ERA5ViTEncoder(nn.Module):
         
         # Note: Transformer blocks removed - using patch embedding only
         
-        # Initialize pos_embed
         torch.nn.init.trunc_normal_(self.pos_embed, std=.02)
 
     def forward(self, x):
@@ -338,7 +335,6 @@ class ERA5ViTEncoder(nn.Module):
         BT, C_out, H_p, W_p = x.shape
         x = x.flatten(2).transpose(1, 2)  # (B*T, L, C)
         
-        # Add spatial positional embedding
         # Use interpolation to adapt pos_embed to different input sizes
         L = x.shape[1]
         if L != self.num_patches:
@@ -352,7 +348,6 @@ class ERA5ViTEncoder(nn.Module):
         else:
             x = x + self.pos_embed
         
-        # Add temporal embedding
         x = x.reshape(B, T, -1, C_out) # (B, T, L, C_out)
         if hasattr(self, 'temporal_embed'):
             x = x + self.temporal_embed
@@ -477,7 +472,6 @@ class StableAttention(nn.Module):
     def forward(self, x):
         B, N, C = x.shape
 
-        # Compute Q, K, V
         qkv = self.qkv(x).reshape(B, N, 3, self.num_heads, self.head_dim).permute(2, 0, 3, 1, 4)
         q, k, v = qkv[0], qkv[1], qkv[2]  # (B, H, N, D)
 
@@ -491,7 +485,6 @@ class StableAttention(nn.Module):
         x = F.scaled_dot_product_attention(
             q, k, v, dropout_p=self.attn_drop if self.training else 0.0)
         
-        # Reshape and project
         x = x.transpose(1, 2).reshape(B, N, C)
         x = self.proj(x)
         

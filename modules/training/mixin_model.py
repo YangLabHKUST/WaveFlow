@@ -37,14 +37,6 @@ from modules.ema import EMA
 from modules.config import load_config, apply_overrides
 import copy
 
-# torch.compile stability
-# Prevent aggressive recompilation: raise the cache limit so inductor keeps
-# more FX graphs cached, and use 'high' matmul precision to avoid retuning.
-torch._dynamo.config.cache_size_limit = 256
-torch.set_float32_matmul_precision('high')
-
-
-
 
 class TrainerModelMixin:
     def _initialize_model(self):
@@ -69,7 +61,6 @@ class TrainerModelMixin:
             mask_template = self.mask_template  # [n_clusters, max_points]
             cluster_labels = self.cluster_labels  # [num_nodes]
             
-            # Select model based on config
             model_map = {
                 'tiny': PatchedGraphTransformer_Tiny,
                 'small': PatchedGraphTransformer_Small,
@@ -87,7 +78,6 @@ class TrainerModelMixin:
             
             model_fn = model_map[self.model_type]
             
-            # Initialize PatchedGraphTransformer model
             self.model = model_fn(
                 patch_centroids=patch_centroids,
                 local_coords_template=local_coords_template,
@@ -131,7 +121,6 @@ class TrainerModelMixin:
                     self.logger.info(f"  - Time-of-Day conditioning: enabled")
                 if self.use_extreme_conditioning:
                     self.logger.info(f"  - Extreme conditioning: enabled")
-                # Log stability features
                 self.logger.info(f"  - QK Normalization: {self.qk_norm}")
                 self.logger.info(f"  - LayerScale: {self.use_layer_scale} (init={self.layer_scale_init})")
         else:
@@ -170,7 +159,6 @@ class TrainerModelMixin:
             trainable_params = sum(p.numel() for p in self.model.parameters() if p.requires_grad)
             self.logger.info(f"Total parameters: {total_params:,}")
             self.logger.info(f"Trainable parameters: {trainable_params:,}")
-            # Per-module parameter breakdown
             self.logger.info("Parameter breakdown by module:")
             module_params = {}
             for name, param in self.model.named_parameters():
@@ -204,13 +192,11 @@ class TrainerModelMixin:
                 self.logger.info(f"Compiling model with torch.compile(mode='{compile_mode}')...")
             self.model = torch.compile(self.model, mode=compile_mode)
         
-        # Wrap model with DDP
         # gradient_as_bucket_view=False prevents "Grad strides do not match bucket
         # view strides" warnings when torch.compile changes tensor strides.
         self.model = DDP(self.model.to(self.device), device_ids=[self.local_rank],
                          gradient_as_bucket_view=False, broadcast_buffers=False)
 
-        # Initialize the Flow Diffusion Framework
         self.fd = FlowDiffusion(model=self.model, device=self.device,
                                 prediction_type=self.prediction_type,
                                 t_eps=self.t_eps,
@@ -226,7 +212,6 @@ class TrainerModelMixin:
                                 objective=self.objective,
                                 mc_dropout=self.mc_dropout)
         
-        # Initialize EMA if enabled
         self.ema = None
         if self.use_ema:
             self.ema = EMA(
@@ -261,7 +246,6 @@ class TrainerModelMixin:
         
         The warmup can be specified in epochs or steps.
         """
-        # Calculate total training steps
         # NOTE: the LR schedule horizon is decoupled from `training.epochs` via
         # `training.scheduler_epochs` (default: same as epochs, i.e. previous
         # behavior). Setting scheduler_epochs > epochs makes training use the
@@ -270,10 +254,8 @@ class TrainerModelMixin:
         total_batches = len(self.dataloader)
         total_steps = total_batches * self.scheduler_epochs
         
-        # Calculate warmup steps from warmup_epochs
         warmup_steps = self.warmup_epochs * total_batches
         
-        # Ensure warmup doesn't exceed total steps
         warmup_steps = min(warmup_steps, total_steps)
         
         # Cosine annealing minimum LR ratio (e.g., 0.01 means LR won't drop below 1% of initial LR)
@@ -364,7 +346,6 @@ class TrainerModelMixin:
         For sampling mode, you can set sample_split='train' in config to test
         model performance on the training set.
         """
-        # Determine dataset split and batch size based on mode
         if self.mode == 'sample':
             split = self.sample_split  # Use configured split ('train' or 'test')
             batch_size = self.sampling_batch_size
@@ -374,7 +355,6 @@ class TrainerModelMixin:
             batch_size = self.batch_size
             shuffle = True
         
-        # Initialize the dataset with normalization transform
         transform = NormalizeWaveData(
             stats_file=self.stats_file,
             variables=self.variables,
@@ -384,10 +364,8 @@ class TrainerModelMixin:
             log_power=self.config['data'].get('log_power', 1.0)
         )
         
-        # Store transform for denormalization during sampling
         self.transform = transform
 
-        # Determine if we need to interpolate ERA5 to wave nodes
         interpolate_era5_to_nodes = (self.conditional_generation and
                                      self.multimodal_fusion_type == 'direct_concat')
 
@@ -446,7 +424,6 @@ class TrainerModelMixin:
                 self.logger.info(f"Number of patches: {self.n_clusters}")
                 self.logger.info(f"Max points per patch: {self.local_coords_template.shape[1]}")
         
-        # Initialize the distributed sampler for multi-GPU training/sampling
         # This ensures each GPU sees a different subset of the data
         self.sampler = DistributedSampler(
             self.dataset,
@@ -455,7 +432,6 @@ class TrainerModelMixin:
             shuffle=shuffle
         )
         
-        # Create data loader with the DistributedSampler
         # Configure prefetch_factor and persistent_workers for better data loading performance
         dataloader_kwargs = {
             'dataset': self.dataset,
@@ -523,7 +499,6 @@ class TrainerModelMixin:
         if self.global_rank == 0:
             self.logger.info("Model state loaded successfully")
         
-        # Load EMA state if available and EMA is enabled
         if self.ema is not None and 'ema_state_dict' in checkpoint:
             ema_state = checkpoint['ema_state_dict']
             # Handle _orig_mod. prefix mismatch in EMA shadow keys
@@ -564,7 +539,6 @@ class TrainerModelMixin:
             if self.global_rank == 0:
                 self.logger.info("No EMA state in checkpoint, re-synced EMA shadow from loaded model weights")
         
-        # Load optimizer state and training progress if resuming training
         if self.resume_training:
             resumed_epoch = checkpoint.get('epoch', 0) + 1
             
@@ -579,7 +553,6 @@ class TrainerModelMixin:
                     if self.global_rank == 0:
                         self.logger.info("Scheduler state loaded successfully")
                 
-                # Set starting epoch from checkpoint
                 self.start_epoch = resumed_epoch
                 if self.global_rank == 0:
                     self.logger.info(f"Resuming training from epoch {self.start_epoch} (with optimizer state)")
@@ -604,26 +577,21 @@ class TrainerModelMixin:
         if self.global_rank != 0:
             return
         
-        # Create checkpoint directory
         checkpoint_dir = os.path.join(self.work_dir, "checkpoints")
         os.makedirs(checkpoint_dir, exist_ok=True)
         
-        # Create checkpoint filename with epoch+1
         checkpoint_name = f"checkpoint_epoch_{epoch}.pt"
         checkpoint_path = os.path.join(checkpoint_dir, checkpoint_name)
         
-        # Save checkpoint
         checkpoint = {
             'epoch': epoch,
             'model_state_dict': self.model.module.state_dict(),  # Use .module for DDP model
             'optimizer_state_dict': self.optimizer.state_dict(),
         }
         
-        # Save scheduler state if available
         if self.lr_scheduler is not None:
             checkpoint['scheduler_state_dict'] = self.lr_scheduler.state_dict()
         
-        # Save EMA state if enabled
         if self.ema is not None:
             checkpoint['ema_state_dict'] = self.ema.state_dict()
         

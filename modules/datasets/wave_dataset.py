@@ -168,7 +168,6 @@ class WaveDataset(Dataset):
         self.atm_default_member = 0 if self.atm_members > 1 else None
         self.use_mmap = use_mmap
 
-        # Load wave node coordinates for ERA5 interpolation
         if self.interpolate_era5_to_nodes:
             if coord_file_path is None:
                 raise ValueError("coord_file_path must be provided when interpolate_era5_to_nodes=True")
@@ -177,18 +176,15 @@ class WaveDataset(Dataset):
         else:
             self.wave_coords = None
         
-        # Validate file_format
         if self.file_format not in ['nc', 'npz', 'npy', 'npy_daily']:
             raise ValueError(f"file_format must be 'nc', 'npz', 'npy' or 'npy_daily', got '{file_format}'")
         
-        # Validate era5_file_format
         if self.era5_file_format not in ['nc', 'npz', 'npy', 'npy16', 'npy_daily']:
             raise ValueError(f"era5_file_format must be 'nc', 'npz', 'npy', 'npy16' or 'npy_daily', got '{era5_file_format}'")
         
         if (self.file_format == 'npy_daily' or self.era5_file_format == 'npy_daily') and self.region != 'global':
             raise ValueError("npy_daily format is only supported for region='global'")
         
-        # Set file_pattern based on region and file_format
         if self.region == 'global':
             if self.file_format == 'npz':
                 self.file_pattern = "global_hindcast_*.npz"
@@ -204,7 +200,6 @@ class WaveDataset(Dataset):
             else:
                 self.file_pattern = "wave_*.nc"
         
-        # Set default variables based on region
         if variables is None:
             if self.region == 'global':
                 # Global data: hs (SWH), mwd (MWD), ssh (SSH)
@@ -263,7 +258,6 @@ class WaveDataset(Dataset):
             self.file_list = sorted(self._wave_daily_index.keys())
             all_files = self.file_list  # for the empty-check below
         else:
-            # Find all NetCDF files matching the pattern
             # Use recursive glob to search subdirectories (e.g., data/era5/global_nc_files/1959/*.nc)
             search_pattern = os.path.join(data_dir, '**', self.file_pattern)
             all_files = sorted(glob(search_pattern, recursive=True))
@@ -271,7 +265,6 @@ class WaveDataset(Dataset):
         if len(all_files) == 0:
             raise ValueError(f"No files found in {data_dir} matching pattern {self.file_pattern}")
         
-        # Split files based on year in filename
         # Test set: 2021 and 2022; Val set: 2019 and 2020; Train set depends on region
         test_years = ['2021', '2022']
         val_years = ['2019', '2020']
@@ -279,7 +272,6 @@ class WaveDataset(Dataset):
         def extract_year_from_filename(filepath):
             """Extract 4-digit year from filename like wave_19700105T01.nc or global_hindcast_19500101_03.nc"""
             filename = os.path.basename(filepath)
-            # Handle different filename formats
             if filename.startswith('wave_'):
                 # HK format: wave_YYYYMMDDTHH.nc
                 year_str = filename.replace('wave_', '')[:4]
@@ -467,7 +459,6 @@ class WaveDataset(Dataset):
         filtered_files = []
         missing_count = 0
         
-        # Determine which check to use based on configuration
         check_preinterpolated = self.use_preinterpolated_era5 and self.interpolate_era5_to_nodes
 
         # Fast path for direct_concat mode: when the node-level ERA5 mmap cache
@@ -502,7 +493,6 @@ class WaveDataset(Dataset):
             desc = "Checking ERA5 data availability"
         
         for file_path in tqdm(file_list, desc=desc):
-            # Extract timestamp from filename
             filename = os.path.basename(file_path)
             if self.file_format == 'npy_daily':
                 # Daily mode: file_list entries are already timestamps (YYYYMMDDTHH)
@@ -720,10 +710,8 @@ class WaveDataset(Dataset):
         Returns:
             str: Path to corresponding ERA5 file
         """
-        # Extract year from time string
         year = time_str[:4]
         
-        # Construct ERA5 file path based on era5_file_format
         # {era5_dir}/{year}/era5_{time}.nc or {era5_dir}/{year}/era5_{time}.npz
         extension = 'npz' if self.era5_file_format == 'npz' else 'nc'
         era5_path = os.path.join(self.era5_dir, year, f'era5_{time_str}.{extension}')
@@ -844,10 +832,8 @@ class WaveDataset(Dataset):
         Returns:
             np.ndarray: ERA5 data with shape [3, H, W] containing u_wind, v_wind, and pressure.
         """
-        # Load NPZ file
         data = np.load(era5_path, allow_pickle=True)
         
-        # Extract wind components and pressure using ERA5_VARIABLE_NAMES
         u_wind = data[ERA5_VARIABLE_NAMES[0]].astype(np.float32)  # [H, W] grid data
         v_wind = data[ERA5_VARIABLE_NAMES[1]].astype(np.float32)  # [H, W] grid data
         pressure = data[ERA5_VARIABLE_NAMES[2]].astype(np.float32)  # [H, W] grid data
@@ -885,7 +871,6 @@ class WaveDataset(Dataset):
         """
         ds_era5 = xr.load_dataset(era5_path, engine='netcdf4')
         
-        # Select ERA5 region based on region and preset
         if self.region == 'global':
             # For global data, use full global region
             lon_range = ERA5_GLOBAL_LON_RANGE
@@ -933,9 +918,8 @@ class WaveDataset(Dataset):
         if ds_era5[lat_name].values[0] < ds_era5[lat_name].values[-1]:
             ds_era5 = ds_era5.sortby(lat_name, ascending=False)
 
-        # GenCast 导出的预测帧带 batch=1 维（lead0 分析场文件没有），squeeze
-        # 掉单例非空间维，保证多帧 stack 形状一致（2026-10-19 gc 采样修复；
-        # ENS/ERA5 树无此维，no-op）
+        # GenCast frames carry a singleton batch dim; squeeze it so multi-frame
+        # stacks line up (no-op for the ENS/ERA5 trees).
         for _ax in ('batch', 'sample', 'level'):
             if _ax in ds_era5.dims and ds_era5.sizes[_ax] == 1:
                 ds_era5 = ds_era5.isel({_ax: 0})
@@ -986,10 +970,8 @@ class WaveDataset(Dataset):
         Returns:
             str: Path to the pre-interpolated ERA5 file.
         """
-        # Extract year from time string
         year = time_str[:4]
         
-        # Create pre-interpolated data directory alongside the era5_dir
         # e.g., if era5_dir is './data/era5/global_npz_files',
         # pre-interpolated files go to './data/era5/global_npz_files_preinterpolated/{year}'
         # era5_file_format='npy':   './data/era5/global_npy_files_preinterpolated/{year}'
@@ -1022,7 +1004,6 @@ class WaveDataset(Dataset):
         """
         save_path = self._get_preinterpolated_path(time_str)
         
-        # Create directory if it doesn't exist
         os.makedirs(os.path.dirname(save_path), exist_ok=True)
         
         # Save data with metadata (timestamp and num_nodes only)
@@ -1098,14 +1079,12 @@ class WaveDataset(Dataset):
                 - status: 'skipped', 'computed', 'error'
                 - result: save_path if computed, None otherwise
         """
-        # Check if pre-interpolated file already exists
         if not force_recompute:
             existing_data = self._load_preinterpolated_era5(timestamp)
             if existing_data is not None:
                 return 'skipped', None
         
         try:
-            # Load single ERA5 frame
             era5_path = self._get_era5_path_for_time(timestamp)
             
             if not os.path.exists(era5_path):
@@ -1139,7 +1118,6 @@ class WaveDataset(Dataset):
                 if self.region == 'global' and era5_lats.shape[0] == 721:
                     era5_lats = era5_lats[:-1]
             
-            # Handle global data longitude conversion
             if self.region == 'global' and era5_lons.max() > 180:
                 era5_lons = ((era5_lons + 180) % 360) - 180
                 lon_sort_idx = np.argsort(era5_lons)
@@ -1203,7 +1181,6 @@ class WaveDataset(Dataset):
             file_path = self.file_list[idx]
             filename = os.path.basename(file_path)
             
-            # Extract base timestamp from wave file
             if filename.startswith('wave_'):
                 timestamp = filename.replace('wave_', '').replace('.nc', '').replace('.npz', '')
             elif filename.startswith('global_hindcast_'):
@@ -1222,7 +1199,6 @@ class WaveDataset(Dataset):
                 offset_time_str = dt_offset.strftime("%Y%m%dT%H")
                 all_era5_timestamps.add(offset_time_str)
         
-        # Filter out already existing files if not force_recompute
         timestamps_to_process = []
         skipped_count = 0
         for timestamp in sorted(all_era5_timestamps):
@@ -1252,7 +1228,6 @@ class WaveDataset(Dataset):
             print("All files already exist, nothing to process.")
             return saved_files
         
-        # Process timestamps with multi-threading
         if num_workers > 1:
             # Use ProcessPoolExecutor for CPU-bound interpolation
             # Limit workers to available CPUs
@@ -1265,7 +1240,6 @@ class WaveDataset(Dataset):
                     for ts in timestamps_to_process
                 }
                 
-                # Process completed tasks with progress bar
                 with tqdm(total=len(timestamps_to_process), desc="Pre-computing ERA5 interpolation") as pbar:
                     for future in as_completed(future_to_timestamp):
                         timestamp = future_to_timestamp[future]
@@ -1344,7 +1318,6 @@ class WaveDataset(Dataset):
         if self.region == 'global' and era5_lats.shape[0] == 721:
             era5_lats = era5_lats[:-1]
 
-        # Handle global longitude conversion
         self._era5_lon_sort_idx = None
         if self.region == 'global' and era5_lons.max() > 180:
             era5_lons = ((era5_lons + 180) % 360) - 180
@@ -1356,7 +1329,6 @@ class WaveDataset(Dataset):
         self._cached_era5_lats = era5_lats
         self._cached_era5_lons = era5_lons
 
-        # Build meshgrid and convert to 3D Cartesian
         era5_lat_grid, era5_lon_grid = np.meshgrid(era5_lats, era5_lons, indexing='ij')
         era5_lat_flat = era5_lat_grid.flatten()
         era5_lon_flat = era5_lon_grid.flatten()
@@ -1452,7 +1424,6 @@ class WaveDataset(Dataset):
         # Original slow path (fallback when weights not pre-computed)
         from scipy.spatial import cKDTree
 
-        # Handle both single frame and sequence
         is_sequence = era5_data.ndim == 4
 
         if is_sequence:
@@ -1462,17 +1433,14 @@ class WaveDataset(Dataset):
             T = 1
             era5_data = era5_data[np.newaxis, ...]  # Add time dimension for uniform handling
 
-        # Get wave node coordinates
         wave_lats = self.wave_coords[:, 0]  # [N,]
         wave_lons = self.wave_coords[:, 1]  # [N,]
         N = self.num_wave_nodes
 
-        # Create ERA5 grid coordinate arrays
         era5_lat_grid, era5_lon_grid = np.meshgrid(era5_lats, era5_lons, indexing='ij')
         era5_lat_flat = era5_lat_grid.flatten()  # [H*W,]
         era5_lon_flat = era5_lon_grid.flatten()  # [H*W,]
 
-        # Convert lat/lon to 3D Cartesian coordinates on unit sphere
         def latlon_to_cartesian(lats, lons):
             lats_rad = np.radians(lats)
             lons_rad = np.radians(lons)
@@ -1508,7 +1476,6 @@ class WaveDataset(Dataset):
                 interpolated_t[:, c] = interpolated_values
             interpolated_frames.append(interpolated_t)
 
-        # Stack results
         if is_sequence:
             # [T, N, C] -> [N, T*C]
             result = np.stack(interpolated_frames, axis=0)  # [T, N, C]
@@ -1532,7 +1499,6 @@ class WaveDataset(Dataset):
         """
         data = np.load(file_path, allow_pickle=True)
         
-        # Extract timestamp from filename
         filename = os.path.basename(file_path)
         if filename.startswith('wave_'):
             # HK format: wave_YYYYMMDDTHH.npz
@@ -1547,7 +1513,6 @@ class WaveDataset(Dataset):
         else:
             raise ValueError(f"Unknown filename format: {filename}. Expected 'wave_*.npz' or 'global_hindcast_*.npz'")
         
-        # Extract wave variables
         wave_vars_list = []
         for var in self.variables:
             if var in data:
@@ -1698,7 +1663,6 @@ class WaveDataset(Dataset):
         """
         ds = xr.load_dataset(file_path)
         
-        # Extract timestamp from filename
         filename = os.path.basename(file_path)
         if filename.startswith('wave_'):
             # HK format: wave_YYYYMMDDTHH.nc
@@ -1713,7 +1677,6 @@ class WaveDataset(Dataset):
         else:
             raise ValueError(f"Unknown filename format: {filename}. Expected 'wave_*.nc' or 'global_hindcast_*.nc'")
         
-        # Filter data based on region
         if self.region == 'hk':
             min_lon, max_lon, min_lat, max_lat = HK_REGION
             ds_filtered = ds.where(
@@ -1733,7 +1696,6 @@ class WaveDataset(Dataset):
         else:
             raise ValueError(f"Unknown region: {self.region}. Supported regions: 'hk', 'global'")
         
-        # Extract all wave variables and stack them
         wave_vars_list = []
         for var in self.variables:
             if var in ds_filtered:
@@ -1887,7 +1849,6 @@ class WaveDataset(Dataset):
                 - If interpolate_era5_to_nodes=True: interpolated data [N, 3] (single frame)
                 - Otherwise: raw data [3, H, W] (single frame)
         """
-        # Get file path based on atmospheric data source
         if self.atm_source == 'ens':
             atm_path = self._get_ens_path_for_time(timestamp, self.ens_lead_time, member)
         elif self.atm_source == 'gencast':
@@ -2135,7 +2096,6 @@ class WaveDataset(Dataset):
                   shape [N, 3*T] containing interpolated ERA5 values at wave node positions.
                 - 'timestamp': time string in format YYYYMMDDTHH (e.g., '20210101T00').
         """
-        # Load wave data
         if self._sample_indices is not None:
             idx = int(self._sample_indices[idx])
             file_path = self.file_list[idx]
@@ -2155,13 +2115,10 @@ class WaveDataset(Dataset):
             'time_feats': compute_time_features(timestamp),
         }
 
-        # Load ERA5 data if requested
         if self.load_era5:
             if self.num_era5_frames > 1:
-                # Load multiple frames and concatenate/stack
                 era5_result = self._load_era5_sequence(timestamp)
             else:
-                # Load single frame
                 era5_result = self._load_era5_data_for_sample(timestamp)
             
             if self.interpolate_era5_to_nodes:
@@ -2169,7 +2126,6 @@ class WaveDataset(Dataset):
             else:
                 sample['era5'] = era5_result  # [T, 3, H, W] or [3, H, W]
         
-        # Apply transforms if any
         if self.transform:
             sample = self.transform(sample)
         
@@ -2197,7 +2153,6 @@ def collate_wave_samples(batch: List[dict]) -> dict:
             - tod (if present): [B] tensor of normalized hour values [0, 1)
             - time_feats (if present): [B, TIME_FEAT_DIM] tensor of absolute-time sin/cos features
     """
-    # Extract timestamps
     timestamps = [sample['timestamp'] for sample in batch]
     
     # Batch wave data
@@ -2233,7 +2188,6 @@ def collate_wave_samples(batch: List[dict]) -> dict:
         result['era5_on_nodes'] = batched_era5_on_nodes
         
     return result
-
 
 
 from modules.datasets.wave_normalize import NormalizeWaveData  # noqa: E402  (re-export for backward compat)

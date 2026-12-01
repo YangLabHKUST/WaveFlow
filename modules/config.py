@@ -34,7 +34,6 @@ def apply_overrides(config, overrides):
         keys = path.strip().split('.')
         value = _parse_override_value(value_str.strip())
 
-        # Navigate to the nested dict and set the value
         d = config
         for key in keys[:-1]:
             if not isinstance(d, dict):
@@ -56,21 +55,16 @@ def apply_overrides(config, overrides):
 
 def _parse_override_value(value_str):
     """Parse a string value into the appropriate Python type."""
-    # Handle null/None
     if value_str.lower() in ('null', 'none'):
         return None
-    # Try int
     try:
         return int(value_str)
     except ValueError:
         pass
-    # Try float
     try:
         return float(value_str)
     except ValueError:
         pass
-    # Try bool
     if value_str.lower() in ('true', 'false'):
         return value_str.lower() == 'true'
-    # Fallback to string
     return value_str

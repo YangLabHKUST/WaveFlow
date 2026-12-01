@@ -30,7 +30,6 @@ class EMA:
         # Get the underlying model (unwrap DDP if necessary)
         self.model = model.module if hasattr(model, 'module') else model
         
-        # Create shadow parameters as a deep copy
         self.shadow = {}
         for name, param in self.model.named_parameters():
             if param.requires_grad:
@@ -95,7 +94,6 @@ class EMA:
         self._flat_params = None
         self._flat_shadows = None
         
-        # Move shadow parameters to the same device as model parameters
         # This ensures device consistency after resuming from checkpoint
         for name, param in self.model.named_parameters():
             if name in self.shadow:

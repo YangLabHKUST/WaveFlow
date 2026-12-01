@@ -40,17 +40,14 @@ class NormalizeWaveData:
         if stats_file is None:
             raise ValueError("stats_file must be provided")
         
-        # Set default variables
         if variables is None:
             self.variables = ['hs', 'tp', 'dm', 'elev']
         else:
             self.variables = variables
             
-        # Read wave statistics from file
         with open(stats_file, 'r') as f:
             stats = json.load(f)
         
-        # Store stats for each wave variable
         self.stats = stats
         self.stats_file = stats_file
         self.log_power = float(log_power if log_power and log_power > 0 else 1.0)
@@ -77,18 +74,15 @@ class NormalizeWaveData:
         self.era5_ranges = {}
         
         if normalize_era5:
-            # Set default ERA5 stats file path
             if era5_stats_file is None:
                 era5_stats_file = './data/era5/era5_statistics.json'
             
-            # Read ERA5 statistics from file
             with open(era5_stats_file, 'r') as f:
                 era5_stats = json.load(f)
             
             # Define ERA5 variable names (use full names throughout)
             era5_var_names = ERA5_VARIABLE_NAMES
             
-            # Extract min/max values for each ERA5 variable
             for var_info in era5_stats['variables']:
                 var_name = var_info['variable']
                 if var_name in era5_var_names:
@@ -112,13 +106,11 @@ class NormalizeWaveData:
                   - era5: Min-Max normalized to [-1, 1] (if present)
                   - era5_on_nodes: Min-Max normalized to [-1, 1] (if present)
         """
-        # Normalize wave variables
         if 'wave_data' in sample:
             data = sample['wave_data'] # [N, C]
             channels = []
             
             for i, var in enumerate(self.variables):
-                # Extract channel i
                 vals = data[..., i]
                 
                 if var in ['hs', 'tp']:
@@ -149,7 +141,6 @@ class NormalizeWaveData:
                     
                 elif var in ['dm', 'mwd']:
                     # Sine-Cosine Decomposition
-                    # Convert degrees to radians
                     deg = vals
                     rad = deg * np.pi / 180.0
                     
@@ -159,7 +150,6 @@ class NormalizeWaveData:
                     channels.append(sin_val)
                     channels.append(cos_val)
             
-            # Stack all channels back into a tensor
             sample['wave_data'] = np.stack(channels, axis=-1)
 
             # Add tidal encoding to elev channel (channel index -1 = elev)
@@ -172,13 +162,11 @@ class NormalizeWaveData:
         if self.normalize_era5 and 'era5' in sample:
             era5_data = sample['era5']  # Shape: [3, H, W] or [T, 3, H, W]
             
-            # Normalize each channel separately
             era5_var_names = ERA5_VARIABLE_NAMES
             
             is_sequence = (era5_data.ndim == 4)
             
             for i, var_name in enumerate(era5_var_names):
-                # Extract values for this variable
                 if is_sequence:
                     # era5_data: [T, 3, H, W], so era5_data[:, i] is [T, H, W]
                     vals = era5_data[:, i]
@@ -192,7 +180,6 @@ class NormalizeWaveData:
                 # Scale to [-1, 1] range
                 normalized = normalized * 2 - 1
                 
-                # Update the data
                 if is_sequence:
                     era5_data[:, i] = normalized
                 else:
@@ -202,10 +189,9 @@ class NormalizeWaveData:
         
         # Normalize ERA5 data on wave nodes if present and normalization is enabled
         if self.normalize_era5 and 'era5_on_nodes' in sample:
-            era5_on_nodes = sample['era5_on_nodes']  # Shape: [N, 3*T]
+            era5_on_nodes = sample['era5_on_nodes']
             
             # era5_on_nodes has shape [N, 3*T] where channels are [u_t0, v_t0, p_t0, u_t1, v_t1, p_t1, ...]
-            # Normalize each ERA5 variable across all time frames
             era5_var_names = ERA5_VARIABLE_NAMES
             num_era5_vars = len(era5_var_names)
             
@@ -226,7 +212,6 @@ class NormalizeWaveData:
                 # Scale to [-1, 1] range
                 normalized = normalized * 2 - 1
                 
-                # Update the data
                 era5_reshaped[:, :, i] = normalized
             
             # Reshape back to [N, 3*T]
@@ -256,16 +241,13 @@ class NormalizeWaveData:
                 sample['wave_data'] = self.denormalize(sample['wave_data'])
             return sample
 
-        # Handle array input
         if variable is None:
-            # Validate input data shape
             if not isinstance(data, np.ndarray):
                 raise TypeError(f"Expected numpy array, got {type(data).__name__}")
             
             if data.ndim < 1:
                 raise ValueError(f"Data must have at least 1 dimension, got shape {data.shape}")
             
-            # Calculate expected number of channels
             expected_channels = sum(2 if var in ['dm', 'mwd'] else 1 for var in self.variables)
             actual_channels = data.shape[-1]
             
@@ -289,7 +271,6 @@ class NormalizeWaveData:
                     cos_val = data[..., current_idx + 1]
                     current_idx += 2
                     
-                    # Calculate angle
                     rad = np.arctan2(sin_val, cos_val)
                     deg = rad * 180.0 / np.pi
                     deg = (deg + 360.0) % 360.0

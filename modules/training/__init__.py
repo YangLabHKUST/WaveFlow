@@ -9,6 +9,11 @@ Training package: TrainerSampler and DDP/sampling helpers (split from main.py).
   - mixin_model:    model/optimizer/scheduler/dataset/checkpoint init
   - main_utils:     setup_ddp, cleanup_ddp, set_seed, checkpoint validation
 """
+from modules import accel
+
+# Inductor/compile settings for the whole package (see modules/accel.py).
+accel.configure_torch_compile()
+
 from modules.training.trainer import TrainerSampler
 from modules.training.main_utils import (
     setup_ddp,

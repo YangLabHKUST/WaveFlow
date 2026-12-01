@@ -34,14 +34,6 @@ from modules.ema import EMA
 from modules.config import load_config, apply_overrides
 import copy
 
-# torch.compile stability
-# Prevent aggressive recompilation: raise the cache limit so inductor keeps
-# more FX graphs cached, and use 'high' matmul precision to avoid retuning.
-torch._dynamo.config.cache_size_limit = 256
-torch.set_float32_matmul_precision('high')
-
-
-
 
 from modules.training.mixin_config import TrainerConfigMixin
 from modules.training.mixin_env import TrainerEnvMixin
@@ -62,7 +54,6 @@ class TrainerSampler(TrainerConfigMixin, TrainerEnvMixin, TrainerSavingMixin,
             mode: Operating mode, either 'train' or 'sample' (default: 'train')
             config: Optional pre-loaded config dict (overrides config_path if provided)
         """
-        # Store mode and config path
         self.mode = mode
         self.config_path = config_path
         if config is not None:
@@ -71,7 +62,6 @@ class TrainerSampler(TrainerConfigMixin, TrainerEnvMixin, TrainerSavingMixin,
             self.config = load_config(config_path)
             config = self.config
         
-        # Extract configuration parameters
         self._extract_config_parameters(config)
         
         # Setup DDP environment and device
@@ -97,33 +87,28 @@ class TrainerSampler(TrainerConfigMixin, TrainerEnvMixin, TrainerSavingMixin,
             except Exception as e:
                 self.logger.error(f"Failed to dump configuration: {e}")
         
-        # Broadcast work_dir from rank 0 to all other ranks
         if self.world_size > 1:
             # Create a list to hold the work_dir (only rank 0 has the correct value)
             work_dir_list = [self.work_dir] if self.global_rank == 0 else [None]
             dist.broadcast_object_list(work_dir_list, src=0)
             self.work_dir = work_dir_list[0]
         
-        # Set sample save directory for all ranks
         self.sample_save_dir = os.path.join(self.work_dir, self.sample_save_dir_name)
         # Directory for intermediate ODE trajectory snapshots (kept separate from
         # sample_save_dir so post_process globbing of sample_*.npz is unaffected)
         self.trajectory_save_dir = os.path.join(self.work_dir, 'trajectory')
         
-        # Load coordinates
         self._load_coordinates()
         
         # Initialize dataset first (needed for patch mode to get centroids)
         self._initialize_dataset_and_dataloader()
         
-        # Initialize model and framework
         self._initialize_model()
         self._initialize_optimizer()
         
         # Initialize lr scheduler before loading checkpoint (needed for checkpoint loading)
         self._initialize_lr_scheduler()
         
-        # Load checkpoint if specified
         self.start_epoch = 0
         self.start_batch = 0
         if self.resume_path:
@@ -183,17 +168,15 @@ class TrainerSampler(TrainerConfigMixin, TrainerEnvMixin, TrainerSavingMixin,
             # Important: Set epoch for sampler to shuffle data differently each epoch
             self.sampler.set_epoch(epoch)
 
-            # Create new iterator for this epoch's shuffled data
             dataloader_iter = iter(self.dataloader)
 
             epoch_loss = 0.0
             num_batches = 0
             step_start_time = time.time()
-            log_loss_sum = 0.0  # Accumulate loss for logging
-            log_grad_norm_sum = 0.0  # Accumulate grad norm for logging
+            log_loss_sum = 0.0
+            log_grad_norm_sum = 0.0
             log_batch_count = 0  # Count batches for averaging
 
-            # Initialize profiler for this epoch
             profiler = TrainingProfiler()
             profiler.start_epoch()
 
@@ -211,7 +194,6 @@ class TrainerSampler(TrainerConfigMixin, TrainerEnvMixin, TrainerSavingMixin,
                 # non_blocking=True + pin_memory: H2D copies overlap with compute
                 x = batch_data['wave_data'].to(self.device, non_blocking=True)  # [B, N, C]
                 
-                # Prepare ERA5 data based on fusion type
                 condition_kwargs = {}
                 if self.conditional_generation:
                     if self.multimodal_fusion_type == 'direct_concat':
@@ -234,7 +216,6 @@ class TrainerSampler(TrainerConfigMixin, TrainerEnvMixin, TrainerSavingMixin,
                         condition_kwargs['era5_on_nodes'] = (condition_kwargs['era5_on_nodes'] + \
                             torch.randn_like(condition_kwargs['era5_on_nodes']) * self.condition_aug_noise).clamp(0.0, 1.0)
 
-                # Add time-of-day for tidal conditioning
                 if self.use_tod_conditioning and 'tod' in batch_data:
                     condition_kwargs['tod'] = batch_data['tod'].to(self.device, non_blocking=True)
 
@@ -261,11 +242,9 @@ class TrainerSampler(TrainerConfigMixin, TrainerEnvMixin, TrainerSavingMixin,
                 loss, grad_norm, _ = self.fd.train_step(x, self.optimizer, debug_grad=False, **condition_kwargs)
                 profiler.record_gpu_end()
 
-                # Update EMA after each optimizer step
                 if self.ema is not None:
                     self.ema.update()
                 
-                # Update learning rate scheduler if enabled
                 if self.lr_scheduler is not None:
                     self.lr_scheduler.step()
                 
@@ -286,7 +265,6 @@ class TrainerSampler(TrainerConfigMixin, TrainerEnvMixin, TrainerSavingMixin,
                     current_lr = self.optimizer.param_groups[0]['lr']
                     self.logger.info(f"Epoch {epoch}, Step {batch_idx + 1}: Avg Loss = {avg_loss:.4f}, Grad Norm = {avg_grad_norm:.4f}, LR = {current_lr:.6f}, Steps/Sec = {steps_per_sec:.2f}")
                     
-                    # Write loss to TensorBoard
                     global_step = epoch * 1000 + int((batch_idx + 1) / total_batches * 1000)
                     self.tb_writer.add_scalar('Loss/Train', avg_loss, global_step)
                     self.tb_writer.add_scalar('Gradient/Norm', avg_grad_norm, global_step)
@@ -294,7 +272,6 @@ class TrainerSampler(TrainerConfigMixin, TrainerEnvMixin, TrainerSavingMixin,
                     self.tb_writer.add_scalar('Learning_Rate', current_lr, global_step)
                     
                     step_start_time = time.time()
-                    # Reset accumulators for next logging interval
                     log_loss_sum = 0.0
                     log_grad_norm_sum = 0.0
                     log_batch_count = 0
@@ -318,7 +295,6 @@ class TrainerSampler(TrainerConfigMixin, TrainerEnvMixin, TrainerSavingMixin,
                 # Profiling: report dataloader wait vs GPU compute ratio
                 profiler.log_epoch_stats(self.logger, epoch, tb_writer=self.tb_writer)
                 
-                # Write epoch average loss to TensorBoard
                 self.tb_writer.add_scalar('Loss/Train_Epoch_Avg', avg_epoch_loss, epoch)
             
             # Save checkpoint at the end of epoch if it matches the interval

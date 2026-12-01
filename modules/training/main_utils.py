@@ -34,14 +34,6 @@ from modules.ema import EMA
 from modules.config import load_config, apply_overrides
 import copy
 
-# torch.compile stability
-# Prevent aggressive recompilation: raise the cache limit so inductor keeps
-# more FX graphs cached, and use 'high' matmul precision to avoid retuning.
-torch._dynamo.config.cache_size_limit = 256
-torch.set_float32_matmul_precision('high')
-
-
-
 
 def setup_ddp():
     """Initializes the DDP process group."""

@@ -111,15 +111,12 @@ def get_random_files(directory_path, n=1, seed=42):
     Raises:
         ValueError: If n is not a positive integer
     """    
-    # Validate that n is a positive integer
     if not isinstance(n, int) or n < 1:
         raise ValueError("n must be a positive integer")
     
-    # Set random seed if provided
     if seed is not None:
         random.seed(seed)
     
-    # Check if directory exists
     if not os.path.isdir(directory_path):
         return []
     
@@ -134,7 +131,6 @@ def get_random_files(directory_path, n=1, seed=42):
         # Return empty list if permission denied to read directory
         return []
     
-    # Check if we have enough files
     if len(all_files) < n:
         return []
     
@@ -166,7 +162,6 @@ def generate_hourly_timestamps(start_time, end_time):
     except ValueError as e:
         raise ValueError(f"Invalid time format. Expected 'YYYYMMDDTHH'. Error: {e}")
     
-    # Validate that start time is not after end time
     if start_dt > end_dt:
         raise ValueError("Start time cannot be after end time")
     
@@ -179,7 +174,6 @@ def generate_hourly_timestamps(start_time, end_time):
         timestamp = current_dt.strftime('%Y%m%dT%H')
         hourly_timestamps.append(timestamp)
         
-        # Move to next hour
         current_dt += timedelta(hours=1)
     
     return hourly_timestamps
@@ -203,14 +197,12 @@ def backup_python_scripts(work_dir, project_root=None):
         >>> backup_dir = backup_python_scripts('/path/to/work_dir')
         >>> print(f"Code backed up to: {backup_dir}")
     """
-    # Determine project root if not provided
     if project_root is None:
         # Get the parent directory of the modules folder (project root)
         current_file = os.path.abspath(__file__)
         modules_dir = os.path.dirname(current_file)
         project_root = os.path.dirname(modules_dir)
     
-    # Create code backup directory
     code_backup_dir = os.path.join(work_dir, "code_backup")
     os.makedirs(code_backup_dir, exist_ok=True)
     
@@ -225,14 +217,12 @@ def backup_python_scripts(work_dir, project_root=None):
         for file in files:
             if file.endswith('.py'):
                 src_path = os.path.join(root, file)
-                # Compute relative path from project root
                 rel_path = os.path.relpath(src_path, project_root)
                 dst_path = os.path.join(code_backup_dir, rel_path)
                 
                 # Create destination directory if needed
                 os.makedirs(os.path.dirname(dst_path), exist_ok=True)
                 
-                # Copy the file
                 shutil.copy2(src_path, dst_path)
     
     return code_backup_dir

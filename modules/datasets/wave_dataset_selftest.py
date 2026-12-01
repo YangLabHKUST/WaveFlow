@@ -29,12 +29,10 @@ def test_wave_dataset(data_dir: str = "./data/hindcast/processed", era5_dir: str
     """
     print(f"Testing WaveDataset (region={region}, num_era5_frames={num_era5_frames}, file_format={file_format}, era5_file_format={era5_file_format})...")
     
-    # Set default variables
     if variables is None:
         variables = ['hs', 'tp', 'dm', 'elev']
     
     try:
-        # Create dataset instance with normalization transform
         transform = None
         if stats_file is not None:
             transform = NormalizeWaveData(stats_file=stats_file, era5_stats_file=era5_stats_file, 
@@ -55,7 +53,6 @@ def test_wave_dataset(data_dir: str = "./data/hindcast/processed", era5_dir: str
             wave_data = sample['wave_data']
             print(f"  - wave_data shape: {wave_data.shape}")
             
-            # Check normalization effects if transform is active
             if transform is not None:
                 current_idx = 0
                 for var in variables:
@@ -73,7 +70,6 @@ def test_wave_dataset(data_dir: str = "./data/hindcast/processed", era5_dir: str
             else:
                  print(f"  - Raw wave_data loaded. Channels: {wave_data.shape[-1]}")
 
-        # Test ERA5 data
             print(f"  - ERA5 data shape: {sample['era5'].shape}")  # [3, H, W] grid data
             print(f"  - ERA5 data range: [{np.min(sample['era5']):.4f}, {np.max(sample['era5']):.4f}]")
             
@@ -81,7 +77,6 @@ def test_wave_dataset(data_dir: str = "./data/hindcast/processed", era5_dir: str
             if transform is not None:
                 print("✓ Data normalization applied")
                 
-                # Test Denormalization (Dictionary Mode)
                 print("\nTesting Denormalization (Dictionary Mode)...")
                 denormalized_sample = transform.denormalize(sample)
                 
@@ -112,7 +107,6 @@ def test_wave_dataset(data_dir: str = "./data/hindcast/processed", era5_dir: str
             print(f"  - Batch wave_data shape: {batch['wave_data'].shape}") # [B, N, C]
             print(f"  - Batch wave_data range: [{torch.min(batch['wave_data']):.4f}, {torch.max(batch['wave_data']):.4f}]")
         
-        # Check batched ERA5 data
         if load_era5 and 'era5' in batch:
             print(f"  - Batch ERA5 data shape: {batch['era5'].shape}")  # [B, 3, H, W] grid data
             print(f"  - Batch ERA5 data range: [{torch.min(batch['era5']):.4f}, {torch.max(batch['era5']):.4f}]")
@@ -177,12 +171,10 @@ def test_global_wave_dataset(data_dir: str = "./data/global_hindcast/nc_files",
     if variables is None:
         variables = ['hs']
     
-    # Set default ERA5 stats file
     if era5_stats_file is None:
         era5_stats_file = "./data/era5/era5_statistics.json"
     
     try:
-        # Create normalization transform if stats file is provided
         transform = None
         if stats_file is not None:
             print(f"Loading normalization statistics from: {stats_file}")
@@ -194,7 +186,6 @@ def test_global_wave_dataset(data_dir: str = "./data/global_hindcast/nc_files",
             )
             print("✓ Normalization transform created")
         
-        # Create global dataset
         print("\nCreating global WaveDataset (region='global')...")
         dataset = WaveDataset(
             data_dir=data_dir,
@@ -234,7 +225,6 @@ def test_global_wave_dataset(data_dir: str = "./data/global_hindcast/nc_files",
             else:
                 print(f"    ⚠ Warning: Expected more nodes for global data, got {wave_data.shape[0]}")
         
-        # Test ERA5 data
         if load_era5 and 'era5' in sample:
             era5_data = sample['era5']
             print(f"\n  ERA5 Data:")
@@ -313,12 +303,11 @@ def test_global_wave_dataset(data_dir: str = "./data/global_hindcast/nc_files",
 
 # Example usage
 if __name__ == "__main__":
-    # Example 1: Traditional grid mode (backward compatible)
+    # Example 1: mesh (node) mode
     print("=" * 60)
-    print("Example 1: Grid Mode (Traditional)")
+    print("Example 1: Mesh (Node) Mode")
     print("=" * 60)
     
-    # Load normalization statistics from file
     stats_file = "./data/hindcast/wave_data_stats.json"
     era5_stats_file = "./data/era5/era5_statistics.json"
     variables = ['hs', 'tp', 'dm', 'elev']
@@ -341,10 +330,8 @@ if __name__ == "__main__":
         num_era5_frames=num_frames
     )
     
-    # Create data loader
     dataloader = DataLoader(dataset, batch_size=4, shuffle=True, collate_fn=collate_wave_samples)
     
-    # Iterate over data
     for batch_idx, batch in enumerate(dataloader):
         print(f"\nBatch {batch_idx}:")
         
@@ -359,7 +346,6 @@ if __name__ == "__main__":
         # For demonstration, only process one batch
         break
     
-    # Run the comprehensive test function
     print("\n" + "=" * 60)
     print(f"Running Comprehensive Test (T={num_frames})")
     print("=" * 60)

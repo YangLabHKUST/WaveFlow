@@ -137,6 +137,11 @@ def cuda_like_optimizations() -> None:
     torch.backends.cudnn.benchmark = True
 
 
+def configure_torch_compile(cache_size_limit: int = 256) -> None:
+    """Keep more inductor graphs cached; "high" matmul precision avoids retuning."""
+    torch._dynamo.config.cache_size_limit = cache_size_limit
+    torch.set_float32_matmul_precision("high")
+
 
 def max_memory_allocated() -> float:
     """Peak bytes allocated on the current accelerator (0 on CPU)."""

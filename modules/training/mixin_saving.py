@@ -34,14 +34,6 @@ from modules.ema import EMA
 from modules.config import load_config, apply_overrides
 import copy
 
-# torch.compile stability
-# Prevent aggressive recompilation: raise the cache limit so inductor keeps
-# more FX graphs cached, and use 'high' matmul precision to avoid retuning.
-torch._dynamo.config.cache_size_limit = 256
-torch.set_float32_matmul_precision('high')
-
-
-
 
 class TrainerSavingMixin:
     def _save_samples_batch(self, batch_samples, batch_idx, batch_size, start_idx):
@@ -57,7 +49,6 @@ class TrainerSavingMixin:
         Returns:
             total_saved: Number of samples saved
         """
-        # Validate input
         if batch_samples is None:
             raise ValueError(f"[Rank {self.global_rank}] batch_samples is None!")
         
@@ -80,12 +71,10 @@ class TrainerSavingMixin:
         if self.global_rank == 0 and batch_idx % 10 == 0:
             self.logger.info(f"[Rank {self.global_rank}] Saving batch {batch_idx}, shape: {batch_samples_np.shape}")
         
-        # Save each sample individually as npz file
         for i in range(current_batch_size):
             global_idx = start_idx + batch_idx * batch_size + i
             
             try:
-                # Denormalize this sample
                 sample_normalized = batch_samples_np[i]  # Shape: (num_nodes, C)
                 
                 if self.transform is None:
@@ -93,7 +82,6 @@ class TrainerSavingMixin:
                 
                 sample_denormalized = self.transform.denormalize(sample_normalized, variable=None)
                 
-                # Validate denormalized sample
                 if sample_denormalized is None:
                     raise ValueError(f"[Rank {self.global_rank}] Denormalization returned None for sample {global_idx}")
                 
@@ -112,7 +100,6 @@ class TrainerSavingMixin:
                     f"sample_{global_idx:06d}.npz"
                 )
                 
-                # Save as compressed npz file
                 np.savez_compressed(
                     save_path,
                     sample=sample_denormalized,
@@ -121,7 +108,6 @@ class TrainerSavingMixin:
                     rank=self.global_rank
                 )
                 
-                # Verify the file was saved correctly
                 if not os.path.exists(save_path):
                     raise IOError(f"[Rank {self.global_rank}] File was not created: {save_path}")
                 
@@ -169,7 +155,6 @@ class TrainerSavingMixin:
         Returns:
             total_saved: Number of samples saved
         """
-        # Convert to numpy if it's a tensor
         if torch.is_tensor(batch_samples):
             batch_samples_np = batch_samples.cpu().numpy()
         else:
@@ -192,7 +177,6 @@ class TrainerSavingMixin:
         Returns:
             total_saved: Number of samples saved
         """
-        # Validate inputs
         if batch_samples_np is None:
             raise ValueError(f"[Rank {self.global_rank}] batch_samples_np is None!")
         
@@ -217,7 +201,6 @@ class TrainerSavingMixin:
         for i in range(current_batch_size):
             timestamp = batch_timestamps[i]
             
-            # Process each ensemble member for this timestamp
             for j in range(ensemble_size):
                 try:
                     sample_normalized = batch_samples_np[i, j]  # Shape: (num_nodes, C)
@@ -227,7 +210,6 @@ class TrainerSavingMixin:
                     
                     sample_denormalized = self.transform.denormalize(sample_normalized, variable=None)
                     
-                    # Validate denormalized sample
                     if sample_denormalized is None:
                         raise ValueError(f"[Rank {self.global_rank}] Denormalization returned None for {timestamp}_ens{j:03d}")
                     
@@ -254,7 +236,6 @@ class TrainerSavingMixin:
                         f"sample_{timestamp}_ens{j:03d}.npz"
                     )
                     
-                    # Save as compressed npz file
                     np.savez_compressed(
                         save_path,
                         sample=sample_denormalized,
@@ -264,7 +245,6 @@ class TrainerSavingMixin:
                         rank=self.global_rank
                     )
                     
-                    # Verify the file was saved correctly
                     if not os.path.exists(save_path):
                         raise IOError(f"[Rank {self.global_rank}] File was not created: {save_path}")
                     
@@ -334,7 +314,6 @@ class TrainerSavingMixin:
         Returns:
             total_saved: Number of samples saved
         """
-        # Validate inputs
         if batch_samples_np is None:
             raise ValueError(f"[Rank {self.global_rank}] batch_samples_np is None!")
         
@@ -368,7 +347,6 @@ class TrainerSavingMixin:
                 
                 sample_denormalized = self.transform.denormalize(sample_normalized, variable=None)
                 
-                # Validate denormalized sample
                 if sample_denormalized is None:
                     raise ValueError(f"[Rank {self.global_rank}] Denormalization returned None for {timestamp}_ens{ensemble_index:03d}")
                 
@@ -404,7 +382,6 @@ class TrainerSavingMixin:
                     rank=self.global_rank
                 )
                 
-                # Verify the file was saved correctly
                 if not os.path.exists(save_path):
                     raise IOError(f"[Rank {self.global_rank}] File was not created: {save_path}")
                 

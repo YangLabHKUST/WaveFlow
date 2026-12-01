@@ -34,14 +34,6 @@ from modules.ema import EMA
 from modules.config import load_config, apply_overrides
 import copy
 
-# torch.compile stability
-# Prevent aggressive recompilation: raise the cache limit so inductor keeps
-# more FX graphs cached, and use 'high' matmul precision to avoid retuning.
-torch._dynamo.config.cache_size_limit = 256
-torch.set_float32_matmul_precision('high')
-
-
-
 
 class TrainerEnvMixin:
     def _setup_ddp(self):
@@ -151,20 +143,17 @@ class TrainerEnvMixin:
         # Capture warnings from the warnings module
         logging.captureWarnings(True)
         
-        # Define an exception handler to log uncaught exceptions
         def handle_exception(exc_type, exc_value, exc_traceback):
             if issubclass(exc_type, KeyboardInterrupt):
                 sys.__excepthook__(exc_type, exc_value, exc_traceback)
                 return
             self.logger.error("Uncaught exception", exc_info=(exc_type, exc_value, exc_traceback))
             
-        # Set the exception hook
         sys.excepthook = handle_exception
 
         self.logger.info(f"Logging initialized. Log file: {log_file}")
         self.logger.info(f"Work directory: {self.work_dir}")
         
-        # Log learning rate calculation details
         if hasattr(self, '_lr_calculation_info'):
             lr_info = self._lr_calculation_info
             if lr_info['mode'] == 'absolute':
@@ -195,7 +184,6 @@ class TrainerEnvMixin:
         """
         self.coords = np.load(self.coord_file_path)
         
-        # Load cluster information if patch mode is enabled
         if self.use_patches:
             if not os.path.exists(self.cluster_file):
                 raise FileNotFoundError(
@@ -209,7 +197,6 @@ class TrainerEnvMixin:
             self.cluster_labels = cluster_data['labels']  # [num_nodes] - cluster assignment for each node
             self.n_clusters = int(cluster_data['n_clusters'])
             
-            # Load local coords based on local_coord_type config
             if self.local_coord_type == '3d':
                 if 'local_coords_3d_template' not in cluster_data:
                     raise ValueError(

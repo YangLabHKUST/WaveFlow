@@ -182,7 +182,6 @@ class SimplePatchDecoder(nn.Module):
         # (c ignored), so old checkpoints are unaffected.
         self.use_cond = use_cond
         
-        # Build MLP with configurable depth
         # mlp_depth=2: H -> H -> M*C (default, original behavior)
         # mlp_depth=3: H -> H -> H -> M*C
         # mlp_depth=4: H -> H -> H -> H -> M*C
@@ -224,7 +223,6 @@ class SimplePatchDecoder(nn.Module):
             # Encode: (B, P, M*local_coord_dim) -> (B, P, H)
             coord_embed = self.coord_encoder(local_coords_flat)
             
-            # Add to tokens
             tokens = tokens + coord_embed
         
         # MLP decoding: (B, P, H) -> (B, P, M*C)
@@ -311,12 +309,10 @@ class PatchedGraphTransformer(nn.Module):
         self.tod_injection = tod_injection
         self.use_extreme_conditioning = use_extreme_conditioning
         self.extreme_feats_dim = extreme_feats_dim
-        # Store stability features config
         self.qk_norm = qk_norm
         self.use_layer_scale = use_layer_scale
         self.layer_scale_init = layer_scale_init
         
-        # Validate fusion type
         if multimodal_fusion_type not in ['cross_attn', 'direct_concat']:
             raise ValueError(f"Invalid multimodal_fusion_type: {multimodal_fusion_type}. "
                            f"Must be 'cross_attn' or 'direct_concat'.")
@@ -327,7 +323,6 @@ class PatchedGraphTransformer(nn.Module):
         self.register_buffer("patch_centroids", patch_centroids) 
         self.num_patches = patch_centroids.shape[0]
             
-        # Register Local Coordinates Template and Mask
         if isinstance(local_coords_template, np.ndarray):
             local_coords_template = torch.from_numpy(local_coords_template).float()
         if isinstance(mask_template, np.ndarray):
@@ -335,7 +330,6 @@ class PatchedGraphTransformer(nn.Module):
         self.register_buffer("local_coords_template", local_coords_template)
         self.register_buffer("mask_template", mask_template)
             
-        # Store cluster labels and create node-to-cluster mappings
         if isinstance(cluster_labels, np.ndarray):
             cluster_labels = torch.from_numpy(cluster_labels).long()
         self.register_buffer("cluster_labels", cluster_labels)
@@ -345,7 +339,6 @@ class PatchedGraphTransformer(nn.Module):
         # Determine local coordinate dimension (2 for 2D, 3 for 3D, 0 for none)
         self.local_coord_dim = local_coords_template.shape[2]
             
-        # Create optimized node-to-patch mapping tensor for fast GPU indexing
         # node_to_patch_indices: [num_nodes] - which patch each node belongs to
         # patch_node_indices: [num_patches, max_points] - global node indices organized by patch
         # patch_node_counts: [num_patches] - number of valid nodes in each patch
@@ -530,14 +523,12 @@ class PatchedGraphTransformer(nn.Module):
         """
         B, P, M, C = x_patches.shape
         
-        # Initialize node tensor
         x_nodes = torch.zeros(
             (B, self.num_nodes, C),
             dtype=x_patches.dtype,
             device=x_patches.device
         )
         
-        # Flatten patches and select valid slots with precomputed static
         # positions (index_select instead of boolean-mask indexing — the
         # latter forces a GPU->CPU nonzero() sync on every forward pass).
         x_patches_flat = x_patches.reshape(B, -1, C)  # [B, P*M, C]
@@ -609,7 +600,6 @@ class PatchedGraphTransformer(nn.Module):
             # Organize ERA5 data into patches
             era5_patches = self._organize_into_patches(era5_on_nodes)
 
-            # Concatenate Local Coords + Wave Data + ERA5 Data
             if self.local_coord_dim > 0:
                 encoder_input = torch.cat([local_coords, x_patches, era5_patches], dim=-1)
             else:
@@ -621,7 +611,6 @@ class PatchedGraphTransformer(nn.Module):
             else:
                 encoder_input = x_patches
         
-        # Get Patch Tokens via PointNet
         # tokens: (B, P, hidden_size)
         tokens = self.patch_encoder(encoder_input, mask)
         
@@ -663,7 +652,6 @@ class PatchedGraphTransformer(nn.Module):
         # 2. Processing Stage (Transformer)
         
         for layer_idx, block in enumerate(self.blocks):
-            # Get pre-computed ProRes alpha for this layer if enabled
             prores_alpha = None
             if self.use_prores and prores_alphas is not None:
                 prores_alpha = prores_alphas[layer_idx]

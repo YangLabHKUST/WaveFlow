@@ -64,7 +64,6 @@ class TransformerBlock(nn.Module):
         """
         shift_msa, scale_msa, gate_msa, shift_mlp, scale_mlp, gate_mlp = self.adaLN_modulation(c).chunk(6, dim=1)
         
-        # Apply ProRes scaling to residual connections if enabled
         if prores_alpha is not None:
             attn_out = self.attn(modulate(self.norm1(x), shift_msa, scale_msa))
             if self.use_layer_scale:
@@ -147,7 +146,6 @@ class TransformerBlockWithCrossAttn(nn.Module):
         params = self.adaLN_modulation(c).chunk(9, dim=1)
         shift_msa, scale_msa, gate_msa, shift_mlp, scale_mlp, gate_mlp, shift_cross, scale_cross, gate_cross = params
         
-        # Apply ProRes scaling to residual connections if enabled
         if prores_alpha is not None:
             # 1. Self-Attention Block
             attn_out = self.attn(modulate(self.norm1(x), shift_msa, scale_msa))
@@ -444,7 +442,6 @@ class GraphTransformer(nn.Module):
 
         # 5. Transformer Blocks with optional ProRes
         for layer_idx, block in enumerate(self.blocks):
-            # Get pre-computed ProRes alpha for this layer if enabled
             prores_alpha = None
             if self.use_prores and prores_alphas is not None:
                 prores_alpha = prores_alphas[layer_idx]
